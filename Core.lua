@@ -107,12 +107,12 @@ DotCorner = Instance.new("UICorner")
 DotCorner.CornerRadius, DotCorner.Parent = THEME.Indicator.CornerRadius, Dot
 
 MainFrame = Instance.new("Frame")
-MainFrame.Name, MainFrame.Size, MainFrame.Position, MainFrame.BackgroundColor3, MainFrame.BorderSizePixel, MainFrame.ClipsDescendants, MainFrame.Parent = "MainFrame", THEME.Window.Size, THEME.Window.Position, COLORS.Background, 0, true, ScreenGui
+MainFrame.Name, MainFrame.Size, MainFrame.Position, MainFrame.BackgroundColor3, MainFrame.BackgroundTransparency, MainFrame.BorderSizePixel, MainFrame.ClipsDescendants, MainFrame.Parent = "MainFrame", THEME.Window.Size, THEME.Window.Position, COLORS.Background, THEME.Transparency.Background, 0, true, ScreenGui
 
 MainCorner = Instance.new("UICorner"); MainCorner.CornerRadius, MainCorner.Parent = UDim.new(0, THEME.Window.CornerRadius), MainFrame
-MainStroke = Instance.new("UIStroke"); MainStroke.Color, MainStroke.Thickness, MainStroke.Parent = COLORS.ActiveOutline, THEME.Window.OutlineThickness, MainFrame
+MainStroke = Instance.new("UIStroke"); MainStroke.Color, MainStroke.Thickness, MainStroke.Transparency, MainStroke.Parent = COLORS.ActiveOutline, THEME.Window.OutlineThickness, THEME.Transparency.Stroke, MainFrame
 
-Sidebar = Instance.new("Frame"); Sidebar.Name, Sidebar.Size, Sidebar.Position, Sidebar.BackgroundColor3, Sidebar.BorderSizePixel, Sidebar.Parent = "Sidebar", UDim2.new(0, THEME.Sidebar.Width, 1, 0), UDim2.new(0, 0, 0, 0), COLORS.Sidebar, 0, MainFrame
+Sidebar = Instance.new("Frame"); Sidebar.Name, Sidebar.Size, Sidebar.Position, Sidebar.BackgroundColor3, Sidebar.BackgroundTransparency, Sidebar.BorderSizePixel, Sidebar.Parent = "Sidebar", UDim2.new(0, THEME.Sidebar.Width, 1, 0), UDim2.new(0, 0, 0, 0), COLORS.Sidebar, THEME.Transparency.Sidebar, 0, MainFrame
 SidebarCorner = Instance.new("UICorner"); SidebarCorner.CornerRadius, SidebarCorner.Parent = UDim.new(0, THEME.Sidebar.CornerRadius), Sidebar
 
 SidebarLayout = Instance.new("UIListLayout")
@@ -131,17 +131,19 @@ function switchTab(tabName)
     for name, btn in pairs(tabButtons) do
         if name == tabName then
             btn.BackgroundColor3 = COLORS.ToggleOn
+            btn.BackgroundTransparency = THEME.Transparency.ToggleOn
             btn.TextColor3 = COLORS.White
         else
             btn.BackgroundColor3 = COLORS.TabButton
-            btn.TextColor3 = COLORS.Text
+            btn.BackgroundTransparency = THEME.Transparency.Tab
+            btn.TextColor3 = COLORS.SecondaryText
         end
     end
 end
 
 for i, name in ipairs(tabs) do
     local TabBtn = Instance.new("TextButton")
-    TabBtn.Name, TabBtn.Size, TabBtn.BackgroundColor3, TabBtn.BorderSizePixel, TabBtn.Text, TabBtn.TextColor3, TabBtn.Font, TabBtn.TextSize, TabBtn.LayoutOrder, TabBtn.Parent = name .. "Tab", THEME.Tabs.Size, COLORS.TabButton, 0, name, COLORS.Text, THEME.Typography.TabFont, THEME.Typography.TabTextSize, i, Sidebar
+    TabBtn.Name, TabBtn.Size, TabBtn.BackgroundColor3, TabBtn.BackgroundTransparency, TabBtn.BorderSizePixel, TabBtn.Text, TabBtn.TextColor3, TabBtn.FontFace, TabBtn.TextSize, TabBtn.LayoutOrder, TabBtn.Parent = name .. "Tab", THEME.Tabs.Size, COLORS.TabButton, THEME.Transparency.Tab, 0, name, COLORS.SecondaryText, THEME.Typography.TabFont, THEME.Typography.TabTextSize, i, Sidebar
     
     local BtnCorner = Instance.new("UICorner")
     BtnCorner.CornerRadius, BtnCorner.Parent = UDim.new(0, THEME.Tabs.CornerRadius), TabBtn
@@ -151,7 +153,7 @@ for i, name in ipairs(tabs) do
     PageFrame.Size = UDim2.new(1, 0, 1, 0)
     PageFrame.BackgroundTransparency = 1
     PageFrame.ScrollBarThickness = THEME.Pages.ScrollBarThickness
-    PageFrame.ScrollBarImageColor3 = COLORS.Accent
+    PageFrame.ScrollBarImageColor3 = COLORS.Purple
     PageFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
     PageFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
     PageFrame.Visible = false
@@ -164,6 +166,7 @@ for i, name in ipairs(tabs) do
     if i == 1 then 
         PageFrame.Visible = true 
         TabBtn.BackgroundColor3 = COLORS.ToggleOn
+        TabBtn.BackgroundTransparency = THEME.Transparency.ToggleOn
         TabBtn.TextColor3 = COLORS.White
     end
 end
