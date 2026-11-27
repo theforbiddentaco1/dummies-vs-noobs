@@ -44,58 +44,6 @@ THEME = {
         SliderTrack = 0.12,
         SliderFill = 0.06,
         Active = 0.08,
-        Tab = 0.16,
-    },
-
-    Window = {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(66, 59, 57)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(29, 27, 27)),
-            }),
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.12),
-                NumberSequenceKeypoint.new(1, 0.28),
-            }),
-            Rotation = 90,
-        },
-        Sidebar = {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(61, 54, 52)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 31, 30)),
-            }),
-            Transparency = NumberSequence.new(0.16),
-            Rotation = 90,
-        },
-        Row = {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(75, 65, 64)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(43, 38, 38)),
-            }),
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.12),
-                NumberSequenceKeypoint.new(1, 0.24),
-            }),
-            Rotation = 90,
-        },
-        Active = {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 163, 163)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(206, 88, 94)),
-            }),
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.02),
-                NumberSequenceKeypoint.new(1, 0.12),
-            }),
-            Rotation = 90,
-        },
-        Slider = {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 164, 163)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(204, 91, 96)),
-            }),
-            Transparency = NumberSequence.new(0.04),
-            Rotation = 0,
-        },
     },
 
     Window = {
