@@ -1,24 +1,24 @@
 function createToggleRow(parentPage, name, labelText, initialState, onClickCallback)
     local ToggleRow = Instance.new("TextButton")
-    ToggleRow.Name, ToggleRow.Size, ToggleRow.BackgroundColor3, ToggleRow.BorderSizePixel, ToggleRow.AutoButtonColor, ToggleRow.Text, ToggleRow.Parent = name .. "ToggleRow", UDim2.new(1, -6, 0, 35), COLORS.RowBackground, 0, false, "", parentPage
+    ToggleRow.Name, ToggleRow.Size, ToggleRow.BackgroundColor3, ToggleRow.BorderSizePixel, ToggleRow.AutoButtonColor, ToggleRow.Text, ToggleRow.Parent = name .. "ToggleRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, false, "", parentPage
 
     local RowCorner = Instance.new("UICorner")
-    RowCorner.CornerRadius, RowCorner.Parent = UDim.new(0, 6), ToggleRow
+    RowCorner.CornerRadius, RowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), ToggleRow
     
     local RowStroke = Instance.new("UIStroke")
-    RowStroke.Color, RowStroke.Thickness, RowStroke.Parent = COLORS.ActiveOutline, 1, ToggleRow
+    RowStroke.Color, RowStroke.Thickness, RowStroke.Parent = COLORS.ActiveOutline, THEME.Controls.StrokeThickness, ToggleRow
 
     local RowPadding = Instance.new("UIPadding")
-    RowPadding.PaddingLeft, RowPadding.PaddingRight, RowPadding.Parent = UDim.new(0, 10), UDim.new(0, 10), ToggleRow
+    RowPadding.PaddingLeft, RowPadding.PaddingRight, RowPadding.Parent = UDim.new(0, THEME.Controls.HorizontalPadding), UDim.new(0, THEME.Controls.HorizontalPadding), ToggleRow
 
     local ToggleLabel = Instance.new("TextLabel")
-    ToggleLabel.Size, ToggleLabel.BackgroundTransparency, ToggleLabel.Text, ToggleLabel.TextColor3, ToggleLabel.Font, ToggleLabel.TextSize, ToggleLabel.TextXAlignment, ToggleLabel.Parent = UDim2.new(0.7, 0, 1, 0), 1, labelText, COLORS.Text, Enum.Font.GothamMedium, 14, Enum.TextXAlignment.Left, ToggleRow
+    ToggleLabel.Size, ToggleLabel.BackgroundTransparency, ToggleLabel.Text, ToggleLabel.TextColor3, ToggleLabel.Font, ToggleLabel.TextSize, ToggleLabel.TextXAlignment, ToggleLabel.Parent = THEME.Controls.LabelSize, 1, labelText, COLORS.Text, THEME.Typography.BodyFont, THEME.Typography.BodyTextSize, Enum.TextXAlignment.Left, ToggleRow
 
     local StatusBox = Instance.new("Frame")
-    StatusBox.Size, StatusBox.Position, StatusBox.BackgroundColor3, StatusBox.BorderSizePixel, StatusBox.Parent = UDim2.new(0, 16, 0, 16), UDim2.new(1, -16, 0.5, -8), (initialState and COLORS.ToggleOn or COLORS.ToggleOff), 0, ToggleRow
+    StatusBox.Size, StatusBox.Position, StatusBox.BackgroundColor3, StatusBox.BorderSizePixel, StatusBox.Parent = THEME.Controls.StatusSize, THEME.Controls.StatusPosition, (initialState and COLORS.ToggleOn or COLORS.ToggleOff), 0, ToggleRow
 
     local BoxCorner = Instance.new("UICorner")
-    BoxCorner.CornerRadius, BoxCorner.Parent = UDim.new(0, 4), StatusBox
+    BoxCorner.CornerRadius, BoxCorner.Parent = UDim.new(0, THEME.Controls.StatusCornerRadius), StatusBox
 
     ToggleRow.MouseButton1Click:Connect(function()
         local newState = onClickCallback()
@@ -89,7 +89,7 @@ SelfHealAllEnabled = true
 
 SelfHealContainer = Instance.new("Frame")
 SelfHealContainer.Name = "SelfHealContainer"
-SelfHealContainer.Size = UDim2.new(1, -6, 0, 35)
+SelfHealContainer.Size = THEME.Controls.RowSize
 SelfHealContainer.BackgroundTransparency = 1
 SelfHealContainer.Parent = tabFrames["toggles"]
 
@@ -98,27 +98,27 @@ SelfHealRow = createToggleRow(tabFrames["toggles"], "SelfHeal", "self heal", Sel
     return SelfHealEnabled 
 end)
 SelfHealRow.Parent = SelfHealContainer
-SelfHealRow.Size = UDim2.new(1, -50, 1, 0)
+SelfHealRow.Size = THEME.Controls.RowWithSideButtonSize
 
 SelfHealAllBtn = Instance.new("TextButton")
 SelfHealAllBtn.Name = "SelfHealAllBtn"
-SelfHealAllBtn.Size = UDim2.new(0, 44, 1, 0)
-SelfHealAllBtn.Position = UDim2.new(1, -44, 0, 0)
+SelfHealAllBtn.Size = THEME.Controls.SideButtonSize
+SelfHealAllBtn.Position = THEME.Controls.SideButtonPosition
 SelfHealAllBtn.BackgroundColor3 = (SelfHealAllEnabled and COLORS.White or COLORS.Black)
 SelfHealAllBtn.BorderSizePixel = 0
 SelfHealAllBtn.Text = "all"
 SelfHealAllBtn.TextColor3 = (SelfHealAllEnabled and COLORS.Black or COLORS.Text)
-SelfHealAllBtn.Font = Enum.Font.GothamBold
-SelfHealAllBtn.TextSize = 12
+SelfHealAllBtn.Font = THEME.Typography.ButtonFont
+SelfHealAllBtn.TextSize = THEME.Typography.ButtonTextSize
 SelfHealAllBtn.Parent = SelfHealContainer
 
 SelfHealAllCorner = Instance.new("UICorner")
-SelfHealAllCorner.CornerRadius = UDim.new(0, 4)
+SelfHealAllCorner.CornerRadius = UDim.new(0, THEME.Controls.SideButtonCornerRadius)
 SelfHealAllCorner.Parent = SelfHealAllBtn
 
 SelfHealAllStroke = Instance.new("UIStroke")
 SelfHealAllStroke.Color = COLORS.ActiveOutline
-SelfHealAllStroke.Thickness = 1
+SelfHealAllStroke.Thickness = THEME.Controls.StrokeThickness
 SelfHealAllStroke.Parent = SelfHealAllBtn
 
 SelfHealAllBtn.MouseButton1Click:Connect(function()
@@ -140,7 +140,7 @@ DeathBeamAllEnabled = false
 
 DeathBeamContainer = Instance.new("Frame")
 DeathBeamContainer.Name = "DeathBeamContainer"
-DeathBeamContainer.Size = UDim2.new(1, -6, 0, 35)
+DeathBeamContainer.Size = THEME.Controls.RowSize
 DeathBeamContainer.BackgroundTransparency = 1
 DeathBeamContainer.Parent = tabFrames["toggles"]
 
@@ -154,27 +154,27 @@ DeathBeamRow = createToggleRow(tabFrames["toggles"], "DeathBeam", "death beam", 
 end)
 
 DeathBeamRow.Parent = DeathBeamContainer
-DeathBeamRow.Size = UDim2.new(1, -50, 1, 0)
+DeathBeamRow.Size = THEME.Controls.RowWithSideButtonSize
 
 DeathBeamAllBtn = Instance.new("TextButton")
 DeathBeamAllBtn.Name = "DeathBeamAllBtn"
-DeathBeamAllBtn.Size = UDim2.new(0, 44, 1, 0)
-DeathBeamAllBtn.Position = UDim2.new(1, -44, 0, 0)
+DeathBeamAllBtn.Size = THEME.Controls.SideButtonSize
+DeathBeamAllBtn.Position = THEME.Controls.SideButtonPosition
 DeathBeamAllBtn.BackgroundColor3 = (DeathBeamAllEnabled and COLORS.White or COLORS.Black)
 DeathBeamAllBtn.BorderSizePixel = 0
 DeathBeamAllBtn.Text = "all"
 DeathBeamAllBtn.TextColor3 = (DeathBeamAllEnabled and COLORS.Black or COLORS.Text)
-DeathBeamAllBtn.Font = Enum.Font.GothamBold
-DeathBeamAllBtn.TextSize = 12
+DeathBeamAllBtn.Font = THEME.Typography.ButtonFont
+DeathBeamAllBtn.TextSize = THEME.Typography.ButtonTextSize
 DeathBeamAllBtn.Parent = DeathBeamContainer
 
 DeathBeamAllCorner = Instance.new("UICorner")
-DeathBeamAllCorner.CornerRadius = UDim.new(0, 4)
+DeathBeamAllCorner.CornerRadius = UDim.new(0, THEME.Controls.SideButtonCornerRadius)
 DeathBeamAllCorner.Parent = DeathBeamAllBtn
 
 DeathBeamAllStroke = Instance.new("UIStroke")
 DeathBeamAllStroke.Color = COLORS.ActiveOutline
-DeathBeamAllStroke.Thickness = 1
+DeathBeamAllStroke.Thickness = THEME.Controls.StrokeThickness
 DeathBeamAllStroke.Parent = DeathBeamAllBtn
 
 DeathBeamAllBtn.MouseButton1Click:Connect(function()
@@ -228,27 +228,27 @@ end)
 
 
 AuraContainer = Instance.new("Frame")
-AuraContainer.Name, AuraContainer.Size, AuraContainer.BackgroundColor3, AuraContainer.BorderSizePixel, AuraContainer.LayoutOrder, AuraContainer.Parent = "AuraContainer", UDim2.new(1, -6, 0, 35), COLORS.RowBackground, 0, 1, tabFrames["[ + ]"]
+AuraContainer.Name, AuraContainer.Size, AuraContainer.BackgroundColor3, AuraContainer.BorderSizePixel, AuraContainer.LayoutOrder, AuraContainer.Parent = "AuraContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 1, tabFrames["[ + ]"]
 
 AuraContainerCorner = Instance.new("UICorner")
-AuraContainerCorner.CornerRadius, AuraContainerCorner.Parent = UDim.new(0, 6), AuraContainer
+AuraContainerCorner.CornerRadius, AuraContainerCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), AuraContainer
 AuraContainerStroke = Instance.new("UIStroke")
-AuraContainerStroke.Color, AuraContainerStroke.Thickness, AuraContainerStroke.Parent = COLORS.ActiveOutline, 1, AuraContainer
+AuraContainerStroke.Color, AuraContainerStroke.Thickness, AuraContainerStroke.Parent = COLORS.ActiveOutline, THEME.Controls.StrokeThickness, AuraContainer
 
 AuraRow = Instance.new("TextButton")
-AuraRow.Name, AuraRow.Size, AuraRow.BackgroundTransparency, AuraRow.BorderSizePixel, AuraRow.AutoButtonColor, AuraRow.Text, AuraRow.Parent = "KillAuraToggleRow", UDim2.new(1, -50, 1, 0), 1, 0, false, "", AuraContainer
+AuraRow.Name, AuraRow.Size, AuraRow.BackgroundTransparency, AuraRow.BorderSizePixel, AuraRow.AutoButtonColor, AuraRow.Text, AuraRow.Parent = "KillAuraToggleRow", THEME.Controls.RowWithSideButtonSize, 1, 0, false, "", AuraContainer
 
 AuraPadding = Instance.new("UIPadding")
-AuraPadding.PaddingLeft, AuraPadding.PaddingRight, AuraPadding.Parent = UDim.new(0, 10), UDim.new(0, 10), AuraRow
+AuraPadding.PaddingLeft, AuraPadding.PaddingRight, AuraPadding.Parent = UDim.new(0, THEME.Controls.HorizontalPadding), UDim.new(0, THEME.Controls.HorizontalPadding), AuraRow
 
 AuraLabel = Instance.new("TextLabel")
-AuraLabel.Size, AuraLabel.BackgroundTransparency, AuraLabel.Text, AuraLabel.TextColor3, AuraLabel.Font, AuraLabel.TextSize, AuraLabel.TextXAlignment, AuraLabel.Parent = UDim2.new(0.7, 0, 1, 0), 1, "killaura", COLORS.Text, Enum.Font.GothamMedium, 14, Enum.TextXAlignment.Left, AuraRow
+AuraLabel.Size, AuraLabel.BackgroundTransparency, AuraLabel.Text, AuraLabel.TextColor3, AuraLabel.Font, AuraLabel.TextSize, AuraLabel.TextXAlignment, AuraLabel.Parent = THEME.Controls.LabelSize, 1, "killaura", COLORS.Text, THEME.Typography.BodyFont, THEME.Typography.BodyTextSize, Enum.TextXAlignment.Left, AuraRow
 
 AuraStatusBox = Instance.new("Frame")
-AuraStatusBox.Size, AuraStatusBox.Position, AuraStatusBox.BackgroundColor3, AuraStatusBox.BorderSizePixel, AuraStatusBox.Parent = UDim2.new(0, 16, 0, 16), UDim2.new(1, -16, 0.5, -8), (KillAuraEnabled and COLORS.ToggleOn or COLORS.ToggleOff), 0, AuraRow
+AuraStatusBox.Size, AuraStatusBox.Position, AuraStatusBox.BackgroundColor3, AuraStatusBox.BorderSizePixel, AuraStatusBox.Parent = THEME.Controls.StatusSize, THEME.Controls.StatusPosition, (KillAuraEnabled and COLORS.ToggleOn or COLORS.ToggleOff), 0, AuraRow
 
 AuraBoxCorner = Instance.new("UICorner")
-AuraBoxCorner.CornerRadius, AuraBoxCorner.Parent = UDim.new(0, 4), AuraStatusBox
+AuraBoxCorner.CornerRadius, AuraBoxCorner.Parent = UDim.new(0, THEME.Controls.StatusCornerRadius), AuraStatusBox
 
 AuraRow.MouseButton1Click:Connect(function()
     KillAuraEnabled = not KillAuraEnabled
@@ -258,12 +258,12 @@ end)
 
 
 RadiusBtn = Instance.new("TextButton")
-RadiusBtn.Name, RadiusBtn.Size, RadiusBtn.Position, RadiusBtn.BackgroundColor3, RadiusBtn.BorderSizePixel, RadiusBtn.Text, RadiusBtn.TextColor3, RadiusBtn.Font, RadiusBtn.TextSize, RadiusBtn.Parent = "MaxRadiusBtn", UDim2.new(0, 44, 1, 0), UDim2.new(1, -44, 0, 0), (MaxRadiusEnabled and COLORS.White or COLORS.Black), 0, "5K", (MaxRadiusEnabled and COLORS.Black or COLORS.Text), Enum.Font.GothamBold, 12, AuraContainer
+RadiusBtn.Name, RadiusBtn.Size, RadiusBtn.Position, RadiusBtn.BackgroundColor3, RadiusBtn.BorderSizePixel, RadiusBtn.Text, RadiusBtn.TextColor3, RadiusBtn.Font, RadiusBtn.TextSize, RadiusBtn.Parent = "MaxRadiusBtn", THEME.Controls.SideButtonSize, THEME.Controls.SideButtonPosition, (MaxRadiusEnabled and COLORS.White or COLORS.Black), 0, "5K", (MaxRadiusEnabled and COLORS.Black or COLORS.Text), THEME.Typography.ButtonFont, THEME.Typography.ButtonTextSize, AuraContainer
 
 RadiusCorner = Instance.new("UICorner")
-RadiusCorner.CornerRadius, RadiusCorner.Parent = UDim.new(0, 4), RadiusBtn
+RadiusCorner.CornerRadius, RadiusCorner.Parent = UDim.new(0, THEME.Controls.SideButtonCornerRadius), RadiusBtn
 RadiusStroke = Instance.new("UIStroke")
-RadiusStroke.Color, RadiusStroke.Thickness, RadiusStroke.Parent = COLORS.ActiveOutline, 1, RadiusBtn
+RadiusStroke.Color, RadiusStroke.Thickness, RadiusStroke.Parent = COLORS.ActiveOutline, THEME.Controls.StrokeThickness, RadiusBtn
 
 RadiusBtn.MouseButton1Click:Connect(function()
     MaxRadiusEnabled = not MaxRadiusEnabled
@@ -273,24 +273,24 @@ RadiusBtn.MouseButton1Click:Connect(function()
 end)
 
 SliderRow = Instance.new("Frame")
-SliderRow.Name, SliderRow.Size, SliderRow.BackgroundColor3, SliderRow.BorderSizePixel, SliderRow.LayoutOrder, SliderRow.Parent = "RangeSliderRow", UDim2.new(1, -6, 0, 35), COLORS.RowBackground, 0, 2, tabFrames["[ + ]"]
+SliderRow.Name, SliderRow.Size, SliderRow.BackgroundColor3, SliderRow.BorderSizePixel, SliderRow.LayoutOrder, SliderRow.Parent = "RangeSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 2, tabFrames["[ + ]"]
 
 SliderRowCorner = Instance.new("UICorner")
-SliderRowCorner.CornerRadius, SliderRowCorner.Parent = UDim.new(0, 6), SliderRow
+SliderRowCorner.CornerRadius, SliderRowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), SliderRow
 SliderStroke = Instance.new("UIStroke")
-SliderStroke.Color, SliderStroke.Thickness, SliderStroke.Parent = COLORS.ActiveOutline, 1, SliderRow
+SliderStroke.Color, SliderStroke.Thickness, SliderStroke.Parent = COLORS.ActiveOutline, THEME.Controls.StrokeThickness, SliderRow
 
 SliderRowPadding = Instance.new("UIPadding")
-SliderRowPadding.PaddingLeft, SliderRowPadding.PaddingRight, SliderRowPadding.Parent = UDim.new(0, 10), UDim.new(0, 10), SliderRow
+SliderRowPadding.PaddingLeft, SliderRowPadding.PaddingRight, SliderRowPadding.Parent = UDim.new(0, THEME.Controls.HorizontalPadding), UDim.new(0, THEME.Controls.HorizontalPadding), SliderRow
 
 SliderLabel = Instance.new("TextLabel")
-SliderLabel.Size, SliderLabel.BackgroundTransparency, SliderLabel.Text, SliderLabel.TextColor3, SliderLabel.Font, SliderLabel.TextSize, SliderLabel.TextXAlignment, SliderLabel.Parent = UDim2.new(0.3, 0, 1, 0), 1, "range: " .. tostring(KillAuraRange), COLORS.Text, Enum.Font.GothamMedium, 14, Enum.TextXAlignment.Left, SliderRow
+SliderLabel.Size, SliderLabel.BackgroundTransparency, SliderLabel.Text, SliderLabel.TextColor3, SliderLabel.Font, SliderLabel.TextSize, SliderLabel.TextXAlignment, SliderLabel.Parent = THEME.Slider.LabelSize, 1, "range: " .. tostring(KillAuraRange), COLORS.Text, THEME.Typography.BodyFont, THEME.Typography.BodyTextSize, Enum.TextXAlignment.Left, SliderRow
 
 SliderTrack = Instance.new("TextButton")
-SliderTrack.Name, SliderTrack.Size, SliderTrack.Position, SliderTrack.BackgroundColor3, SliderTrack.BorderSizePixel, SliderTrack.Text, SliderTrack.Parent = "Track", UDim2.new(0.7, 0, 0, 11), UDim2.new(0.3, 0, 0.5, -5), COLORS.SliderBar, 0, "", SliderRow
+SliderTrack.Name, SliderTrack.Size, SliderTrack.Position, SliderTrack.BackgroundColor3, SliderTrack.BorderSizePixel, SliderTrack.Text, SliderTrack.Parent = "Track", THEME.Slider.TrackSize, THEME.Slider.TrackPosition, COLORS.SliderBar, 0, "", SliderRow
 
 TrackCorner = Instance.new("UICorner")
-TrackCorner.CornerRadius, TrackCorner.Parent = UDim.new(0, 4), SliderTrack
+TrackCorner.CornerRadius, TrackCorner.Parent = UDim.new(0, THEME.Slider.CornerRadius), SliderTrack
 
 minRange, maxRange, isSliding = 5, 100, false
 initialRatio = math.clamp((KillAuraRange - minRange) / (maxRange - minRange), 0, 1)
@@ -299,7 +299,7 @@ SliderFill = Instance.new("Frame")
 SliderFill.Name, SliderFill.Size, SliderFill.BackgroundColor3, SliderFill.BorderSizePixel, SliderFill.Parent = "Fill", UDim2.new(initialRatio, 0, 1, 0), COLORS.SliderFill, 0, SliderTrack
 
 FillCorner = Instance.new("UICorner")
-FillCorner.CornerRadius, FillCorner.Parent = UDim.new(0, 4), SliderFill
+FillCorner.CornerRadius, FillCorner.Parent = UDim.new(0, THEME.Slider.CornerRadius), SliderFill
 
 
 function updateSlider(input)
@@ -335,24 +335,24 @@ end)
 
 
 AngleSliderRow = Instance.new("Frame")
-AngleSliderRow.Name, AngleSliderRow.Size, AngleSliderRow.BackgroundColor3, AngleSliderRow.BorderSizePixel, AngleSliderRow.LayoutOrder, AngleSliderRow.Parent = "AngleSliderRow", UDim2.new(1, -6, 0, 35), COLORS.RowBackground, 0, 3, tabFrames["[ + ]"]
+AngleSliderRow.Name, AngleSliderRow.Size, AngleSliderRow.BackgroundColor3, AngleSliderRow.BorderSizePixel, AngleSliderRow.LayoutOrder, AngleSliderRow.Parent = "AngleSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 3, tabFrames["[ + ]"]
 
 AngleRowCorner = Instance.new("UICorner")
-AngleRowCorner.CornerRadius, AngleRowCorner.Parent = UDim.new(0, 6), AngleSliderRow
+AngleRowCorner.CornerRadius, AngleRowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), AngleSliderRow
 AngleStroke = Instance.new("UIStroke")
-AngleStroke.Color, AngleStroke.Thickness, AngleStroke.Parent = COLORS.ActiveOutline, 1, AngleSliderRow
+AngleStroke.Color, AngleStroke.Thickness, AngleStroke.Parent = COLORS.ActiveOutline, THEME.Controls.StrokeThickness, AngleSliderRow
 
 AngleRowPadding = Instance.new("UIPadding")
-AngleRowPadding.PaddingLeft, AngleRowPadding.PaddingRight, AngleRowPadding.Parent = UDim.new(0, 10), UDim.new(0, 10), AngleSliderRow
+AngleRowPadding.PaddingLeft, AngleRowPadding.PaddingRight, AngleRowPadding.Parent = UDim.new(0, THEME.Controls.HorizontalPadding), UDim.new(0, THEME.Controls.HorizontalPadding), AngleSliderRow
 
 AngleLabel = Instance.new("TextLabel")
-AngleLabel.Size, AngleLabel.BackgroundTransparency, AngleLabel.Text, AngleLabel.TextColor3, AngleLabel.Font, AngleLabel.TextSize, AngleLabel.TextXAlignment, AngleLabel.Parent = UDim2.new(0.3, 0, 1, 0), 1, "angle: " .. tostring(KillAuraAngle) .. "°", COLORS.Text, Enum.Font.GothamMedium, 14, Enum.TextXAlignment.Left, AngleSliderRow
+AngleLabel.Size, AngleLabel.BackgroundTransparency, AngleLabel.Text, AngleLabel.TextColor3, AngleLabel.Font, AngleLabel.TextSize, AngleLabel.TextXAlignment, AngleLabel.Parent = THEME.Slider.LabelSize, 1, "angle: " .. tostring(KillAuraAngle) .. "°", COLORS.Text, THEME.Typography.BodyFont, THEME.Typography.BodyTextSize, Enum.TextXAlignment.Left, AngleSliderRow
 
 AngleTrack = Instance.new("TextButton")
-AngleTrack.Name, AngleTrack.Size, AngleTrack.Position, AngleTrack.BackgroundColor3, AngleTrack.BorderSizePixel, AngleTrack.Text, AngleTrack.Parent = "Track", UDim2.new(0.7, 0, 0, 11), UDim2.new(0.3, 0, 0.5, -5), COLORS.SliderBar, 0, "", AngleSliderRow
+AngleTrack.Name, AngleTrack.Size, AngleTrack.Position, AngleTrack.BackgroundColor3, AngleTrack.BorderSizePixel, AngleTrack.Text, AngleTrack.Parent = "Track", THEME.Slider.TrackSize, THEME.Slider.TrackPosition, COLORS.SliderBar, 0, "", AngleSliderRow
 
 AngleTrackCorner = Instance.new("UICorner")
-AngleTrackCorner.CornerRadius, AngleTrackCorner.Parent = UDim.new(0, 4), AngleTrack
+AngleTrackCorner.CornerRadius, AngleTrackCorner.Parent = UDim.new(0, THEME.Slider.CornerRadius), AngleTrack
 
 minAngle, maxAngle, isAngleSliding = 1, 360, false
 initialAngleRatio = math.clamp((KillAuraAngle - minAngle) / (maxAngle - minAngle), 0, 1)
@@ -361,7 +361,7 @@ AngleFill = Instance.new("Frame")
 AngleFill.Name, AngleFill.Size, AngleFill.BackgroundColor3, AngleFill.BorderSizePixel, AngleFill.Parent = "Fill", UDim2.new(initialAngleRatio, 0, 1, 0), COLORS.SliderFill, 0, AngleTrack
 
 AngleFillCorner = Instance.new("UICorner")
-AngleFillCorner.CornerRadius, AngleFillCorner.Parent = UDim.new(0, 4), AngleFill
+AngleFillCorner.CornerRadius, AngleFillCorner.Parent = UDim.new(0, THEME.Slider.CornerRadius), AngleFill
 
 function updateAngleSlider(input)
     local trackSize = AngleTrack.AbsoluteSize.X
@@ -396,27 +396,27 @@ end)
 
 
 MercyContainer = Instance.new("Frame")
-MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundColor3, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", UDim2.new(1, -6, 0, 35), COLORS.RowBackground, 0, 4, tabFrames["[ + ]"]
+MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundColor3, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 4, tabFrames["[ + ]"]
 
 MercyContainerCorner = Instance.new("UICorner")
-MercyContainerCorner.CornerRadius, MercyContainerCorner.Parent = UDim.new(0, 6), MercyContainer
+MercyContainerCorner.CornerRadius, MercyContainerCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), MercyContainer
 MercyContainerStroke = Instance.new("UIStroke")
-MercyContainerStroke.Color, MercyContainerStroke.Thickness, MercyContainerStroke.Parent = COLORS.ActiveOutline, 1, MercyContainer
+MercyContainerStroke.Color, MercyContainerStroke.Thickness, MercyContainerStroke.Parent = COLORS.ActiveOutline, THEME.Controls.StrokeThickness, MercyContainer
 
 MercyRow = Instance.new("TextButton")
-MercyRow.Name, MercyRow.Size, MercyRow.BackgroundTransparency, MercyRow.BorderSizePixel, MercyRow.AutoButtonColor, MercyRow.Text, MercyRow.Parent = "MercyYourselfToggleRow", UDim2.new(1, 0, 1, 0), 1, 0, false, "", MercyContainer
+MercyRow.Name, MercyRow.Size, MercyRow.BackgroundTransparency, MercyRow.BorderSizePixel, MercyRow.AutoButtonColor, MercyRow.Text, MercyRow.Parent = "MercyYourselfToggleRow", THEME.Controls.FullRowSize, 1, 0, false, "", MercyContainer
 
 MercyPadding = Instance.new("UIPadding")
-MercyPadding.PaddingLeft, MercyPadding.PaddingRight, MercyPadding.Parent = UDim.new(0, 10), UDim.new(0, 10), MercyRow
+MercyPadding.PaddingLeft, MercyPadding.PaddingRight, MercyPadding.Parent = UDim.new(0, THEME.Controls.HorizontalPadding), UDim.new(0, THEME.Controls.HorizontalPadding), MercyRow
 
 MercyLabel = Instance.new("TextLabel")
-MercyLabel.Size, MercyLabel.BackgroundTransparency, MercyLabel.Text, MercyLabel.TextColor3, MercyLabel.Font, MercyLabel.TextSize, MercyLabel.TextXAlignment, MercyLabel.Parent = UDim2.new(0.7, 0, 1, 0), 1, "mercy yourself", COLORS.Text, Enum.Font.GothamMedium, 14, Enum.TextXAlignment.Left, MercyRow
+MercyLabel.Size, MercyLabel.BackgroundTransparency, MercyLabel.Text, MercyLabel.TextColor3, MercyLabel.Font, MercyLabel.TextSize, MercyLabel.TextXAlignment, MercyLabel.Parent = THEME.Controls.LabelSize, 1, "mercy yourself", COLORS.Text, THEME.Typography.BodyFont, THEME.Typography.BodyTextSize, Enum.TextXAlignment.Left, MercyRow
 
 MercyStatusBox = Instance.new("Frame")
-MercyStatusBox.Size, MercyStatusBox.Position, MercyStatusBox.BackgroundColor3, MercyStatusBox.BorderSizePixel, MercyStatusBox.Parent = UDim2.new(0, 16, 0, 16), UDim2.new(1, -16, 0.5, -8), (MercyYourselfEnabled and COLORS.ToggleOn or COLORS.ToggleOff), 0, MercyRow
+MercyStatusBox.Size, MercyStatusBox.Position, MercyStatusBox.BackgroundColor3, MercyStatusBox.BorderSizePixel, MercyStatusBox.Parent = THEME.Controls.StatusSize, THEME.Controls.StatusPosition, (MercyYourselfEnabled and COLORS.ToggleOn or COLORS.ToggleOff), 0, MercyRow
 
 MercyBoxCorner = Instance.new("UICorner")
-MercyBoxCorner.CornerRadius, MercyBoxCorner.Parent = UDim.new(0, 4), MercyStatusBox
+MercyBoxCorner.CornerRadius, MercyBoxCorner.Parent = UDim.new(0, THEME.Controls.StatusCornerRadius), MercyStatusBox
 
 MercyRow.MouseButton1Click:Connect(function()
     MercyYourselfEnabled = not MercyYourselfEnabled
