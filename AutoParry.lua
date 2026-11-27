@@ -137,7 +137,12 @@ function fireBraceUnbreakable(parryType)
 
         if meterReady and durabilityCondition then
             local activatedAt = braceUnbreakableFired[tool]
-            if not activatedAt then
+
+            -- Ares is attack-triggered: every qualifying Ares animation gets
+            -- its own Unbreakable attempt, even if another attack/idle check
+            -- already fired it while the meter still reads full.
+            -- Other parry types retain the shared anti-repeat latch.
+            if parryType == "Ares" or not activatedAt then
                 local unbreakable = tool:FindFirstChild("Unbreakable")
                 if unbreakable and unbreakable:IsA("RemoteEvent") then
                     -- Final guard against a durability change between the status read and remote call.
