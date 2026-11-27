@@ -114,8 +114,8 @@ end
 
 function fireBraceUnbreakable(parryType)
     local threshold
-    if parryType == "Trident" or parryType == "Ares" then
-        threshold = 1 -- Trident and Ares qualify at any positive durability.
+    if parryType == "Trident" or parryType == "Ares" or parryType == "APU" then
+        threshold = 1 -- Trident, Ares, and APU qualify at any positive durability.
     elseif parryType == "Tank" then
         threshold = BRACE_TANK_DURABILITY_RATIO
     elseif parryType == "Ranger" then
@@ -133,16 +133,14 @@ function fireBraceUnbreakable(parryType)
         local meterReady = typeof(meterValue) == "number" and meterValue >= 100
         local durabilityStable = isBraceDurabilityStable(tool, durability)
         local durabilityCondition = durabilityStable and (parryType == "Trident" or parryType == "Ares"
-            or (typeof(ratio) == "number" and ratio <= threshold))
+            or parryType == "APU" or (typeof(ratio) == "number" and ratio <= threshold))
 
         if meterReady and durabilityCondition then
-            local activatedAt = braceUnbreakableFired[tool]
-
-            -- Ares is attack-triggered: every qualifying Ares animation gets
-            -- its own Unbreakable attempt, even if another attack/idle check
-            -- already fired it while the meter still reads full.
-            -- Other parry types retain the shared anti-repeat latch.
-            if parryType == "Ares" or not activatedAt then
+            -- Attack-triggered calls (Regular, Tank, Ranger, Trident, Ares)
+            -- may fire on every qualifying attack. Only the idle safeguard keeps
+            -- a latch so it does not send the remote every Heartbeat.
+            local activatedAt = parryType == "Idle" and braceUnbreakableFired[tool] or nil
+            if parryType ~= "Idle" or not activatedAt then
                 local unbreakable = tool:FindFirstChild("Unbreakable")
                 if unbreakable and unbreakable:IsA("RemoteEvent") then
                     -- Final guard against a durability change between the status read and remote call.
@@ -152,7 +150,9 @@ function fireBraceUnbreakable(parryType)
                         and finalDurability ~= math.huge and finalDurability ~= -math.huge then
                         unbreakable:FireServer()
                         activatedAt = os.clock()
-                        braceUnbreakableFired[tool] = activatedAt
+                        if parryType == "Idle" then
+                            braceUnbreakableFired[tool] = activatedAt
+                        end
                     else
                         braceDurabilityHealthySince[tool] = nil
                         braceUnbreakableFired[tool] = nil
@@ -528,7 +528,7 @@ ARES_ATTACKS = {
     ["13088221360"] = { Range = 40, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
 
     -- Slam: no facing cone, but requires head-to-head line of sight.
-    ["13346901690"] = { Range = 175, Cone = nil, UnbreakableDelay = 0, ParryDelay = 0.2 },
+    ["13346901690"] = { Range = 175, Cone = nil, UnbreakableDelay = 0.25, ParryDelay = 0.2 },
 
     -- Gun dashes.
     ["13144359664"] = { Range = 70, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
@@ -1726,7 +1726,7 @@ RunService.Heartbeat:Connect(function(dt)
                                             and liveHrp and liveRoot and liveRoot.Parent
                                             and enemy:IsDescendantOf(workspace)
                                             and (liveHrp.Position - liveRoot.Position).Magnitude <= distThreshold then
-                                            fireBraceUnbreakable("Regular")
+                                            fireBraceUnbreakable("APU")
                                         end
                                     end
 
