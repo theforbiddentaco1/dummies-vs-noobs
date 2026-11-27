@@ -1,11 +1,9 @@
--- Roblox modular loader
--- Put the files from /src into one public GitHub repository, preserving filenames.
--- Replace the two placeholders below with your GitHub username and repository.
+-- Modular loader for the GitHub repository root.
+-- Keep MainLoader.lua and all module .lua files in the repository's main directory.
 
-local BASE_URL = "https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPOSITORY/main/src"
+local BASE_URL = "https://raw.githubusercontent.com/theforbiddentaco1/dummies-vs-noobs/main"
 
--- All split files share this environment. That preserves cross-file references
--- from the original script without putting every feature back in one giant file.
+-- All split files share this environment so existing cross-file references remain available.
 local baseEnvironment = getfenv()
 local sharedEnvironment = setmetatable({}, {
     __index = baseEnvironment
@@ -41,10 +39,10 @@ local function fetchAndRun(fileName)
     print("[ModularLoader] Loaded " .. fileName)
 end
 
--- Order matters: Core creates shared services/state/UI containers first.
--- Feature modules load next; UI.lua is last so every existing button callback
--- can see its feature functions as soon as the interface appears.
+-- Theme must load first because Core.lua and UI.lua read THEME values.
+-- Core creates shared state and the main GUI; feature modules load before UI.lua.
 local files = {
+    "Theme.lua",
     "Core.lua",
     "Visuals.lua",
     "AntiBlind.lua",
