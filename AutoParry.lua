@@ -192,7 +192,7 @@ BRACE_UNBREAKABLE_LEAD_TIME = 0.1
 parryDispatchPending = false
 parryDispatchToken = 0
 
-function fireParry(parryType, preserveTiming)
+function fireParry(parryType, preserveTiming, skipUnbreakable)
     local parryRemote = getParryRemote()
     if not parryRemote then
         return
@@ -200,7 +200,7 @@ function fireParry(parryType, preserveTiming)
 
     -- This records the actual Unbreakable activation time (including an earlier
     -- idle/anticipatory activation), allowing the normal path to enforce 0.1s.
-    local unbreakableAt = fireBraceUnbreakable(parryType or "Regular")
+    local unbreakableAt = not skipUnbreakable and fireBraceUnbreakable(parryType or "Regular") or nil
     local remainingLead = unbreakableAt
         and math.max(0, BRACE_UNBREAKABLE_LEAD_TIME - (os.clock() - unbreakableAt))
         or 0
@@ -397,9 +397,13 @@ function registerMagneticGrenade(part)
                     return
                 end
 
+                -- Re-read the grenade's live position immediately before dispatch.
+                -- Grenades can roll after GrenadeHit begins, so the sound-start
+                -- distance is never treated as proof that the grenade is still close.
                 local currentDistanceSquared = getMagneticGrenadeDistanceSquared(part)
                 if currentDistanceSquared
-                    and currentDistanceSquared <= MAGNETIC_GRENADE_RANGE_SQUARED then
+                    and currentDistanceSquared <= MAGNETIC_GRENADE_RANGE_SQUARED
+                    and isStillValid() then
                     fireParry("Regular", true)
                 end
             end)
@@ -486,8 +490,203 @@ setMagneticGrenadeTracking = function(enabled)
     end
 end
 
--- Start tracking immediately if Auto Parry is enabled in the saved config.
+--// BallisticBlade Beep Auto Parry
+BALLISTIC_BLADE_RANGE = 55
+BALLISTIC_BLADE_RANGE_SQUARED = BALLISTIC_BLADE_RANGE * BALLISTIC_BLADE_RANGE
+BALLISTIC_BLADE_UNBREAKABLE_TIME = 0.45
+BALLISTIC_BLADE_PARRY_TIME = 0.6
+trackedBallisticBlades = {}
+ballisticBladeAddedConnection = nil
+ballisticBladeRemovingConnection = nil
+
+function getBallisticBladeDistanceSquared(part)
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp or not hrp:IsA("BasePart") then return nil end
+    if not part or not part:IsDescendantOf(workspace) then return nil end
+
+    local difference = hrp.Position - part.Position
+    return difference:Dot(difference)
+end
+
+function cancelBallisticBladePlayback(state, sound)
+    if sound then
+        local thread = state.playbackThreads[sound]
+        if thread then
+            pcall(task.cancel, thread)
+            state.playbackThreads[sound] = nil
+        end
+        return
+    end
+
+    for trackedSound, thread in pairs(state.playbackThreads) do
+        pcall(task.cancel, thread)
+        state.playbackThreads[trackedSound] = nil
+    end
+end
+
+function disconnectBallisticBlade(part)
+    local state = trackedBallisticBlades[part]
+    if not state then return end
+
+    cancelBallisticBladePlayback(state)
+    for _, connection in ipairs(state.connections) do
+        connection:Disconnect()
+    end
+    for sound, connection in pairs(state.soundConnections) do
+        connection:Disconnect()
+        state.soundConnections[sound] = nil
+    end
+    trackedBallisticBlades[part] = nil
+end
+
+function registerBallisticBlade(part)
+    -- UnionOperation inherits BasePart, so this includes both requested classes.
+    if not part or not part:IsA("BasePart") or part.Name ~= "BallisticBlade" then return end
+    if not part:IsDescendantOf(workspace) or trackedBallisticBlades[part] then return end
+
+    local state = {
+        connections = {},
+        soundConnections = setmetatable({}, { __mode = "k" }),
+        playbackIds = setmetatable({}, { __mode = "k" }),
+        playbackThreads = setmetatable({}, { __mode = "k" })
+    }
+    trackedBallisticBlades[part] = state
+
+    local function handleBeep(sound)
+        if not sound or not sound:IsA("Sound") or sound.Name ~= "Beep" then return end
+        if state.soundConnections[sound] then return end
+
+        local function beginPlayback()
+            if not AutoParryEnabled
+                or trackedBallisticBlades[part] ~= state
+                or not part:IsDescendantOf(workspace)
+                or not sound.IsPlaying then
+                return
+            end
+
+            state.playbackIds[sound] = (state.playbackIds[sound] or 0) + 1
+            local playbackId = state.playbackIds[sound]
+            cancelBallisticBladePlayback(state, sound)
+
+            local thread
+            thread = task.spawn(function()
+                local function playbackIsValid()
+                    return AutoParryEnabled
+                        and trackedBallisticBlades[part] == state
+                        and part:IsDescendantOf(workspace)
+                        and sound:IsDescendantOf(part)
+                        and sound.IsPlaying
+                        and state.playbackIds[sound] == playbackId
+                end
+
+                local function waitForSoundTime(targetTime)
+                    while playbackIsValid() and sound.TimePosition < targetTime do
+                        task.wait(0.01)
+                    end
+                    return playbackIsValid() and sound.TimePosition >= targetTime
+                end
+
+                -- Wait for 0.45s of this actual playback, not 0.45s from discovery.
+                if waitForSoundTime(BALLISTIC_BLADE_UNBREAKABLE_TIME) then
+                    local distanceSquared = getBallisticBladeDistanceSquared(part)
+                    if distanceSquared and distanceSquared <= BALLISTIC_BLADE_RANGE_SQUARED then
+                        fireBraceUnbreakable("Regular")
+                    end
+                end
+
+                -- Parry at 0.60s, but re-check live distance so a blade moving
+                -- away (or the player moving away) does not consume a parry.
+                if waitForSoundTime(BALLISTIC_BLADE_PARRY_TIME) then
+                    local distanceSquared = getBallisticBladeDistanceSquared(part)
+                    if distanceSquared and distanceSquared <= BALLISTIC_BLADE_RANGE_SQUARED then
+                        fireParry("Regular", true, true)
+                    end
+                end
+
+                if state.playbackThreads[sound] == thread then
+                    state.playbackThreads[sound] = nil
+                end
+            end)
+            state.playbackThreads[sound] = thread
+        end
+
+        local connection = sound:GetPropertyChangedSignal("IsPlaying"):Connect(function()
+            if sound.IsPlaying then
+                beginPlayback()
+            else
+                state.playbackIds[sound] = (state.playbackIds[sound] or 0) + 1
+                cancelBallisticBladePlayback(state, sound)
+            end
+        end)
+        state.soundConnections[sound] = connection
+
+        if sound.IsPlaying then
+            beginPlayback()
+        end
+    end
+
+    for _, descendant in ipairs(part:GetDescendants()) do
+        if descendant:IsA("Sound") then
+            handleBeep(descendant)
+        end
+    end
+
+    table.insert(state.connections, part.DescendantAdded:Connect(function(descendant)
+        if descendant:IsA("Sound") then
+            handleBeep(descendant)
+        end
+    end))
+
+    table.insert(state.connections, part.DescendantRemoving:Connect(function(descendant)
+        if descendant:IsA("Sound") and state.soundConnections[descendant] then
+            state.soundConnections[descendant]:Disconnect()
+            state.soundConnections[descendant] = nil
+            state.playbackIds[descendant] = (state.playbackIds[descendant] or 0) + 1
+            cancelBallisticBladePlayback(state, descendant)
+        end
+    end))
+end
+
+function setBallisticBladeTracking(enabled)
+    if not enabled then
+        if ballisticBladeAddedConnection then
+            ballisticBladeAddedConnection:Disconnect()
+            ballisticBladeAddedConnection = nil
+        end
+        if ballisticBladeRemovingConnection then
+            ballisticBladeRemovingConnection:Disconnect()
+            ballisticBladeRemovingConnection = nil
+        end
+        for part in pairs(trackedBallisticBlades) do
+            disconnectBallisticBlade(part)
+        end
+        return
+    end
+
+    if ballisticBladeAddedConnection then return end
+
+    ballisticBladeAddedConnection = workspace.DescendantAdded:Connect(function(descendant)
+        if descendant:IsA("BasePart") and descendant.Name == "BallisticBlade" then
+            registerBallisticBlade(descendant)
+        end
+    end)
+    ballisticBladeRemovingConnection = workspace.DescendantRemoving:Connect(function(descendant)
+        if trackedBallisticBlades[descendant] then
+            disconnectBallisticBlade(descendant)
+        end
+    end)
+
+    for _, descendant in ipairs(workspace:GetDescendants()) do
+        if descendant:IsA("BasePart") and descendant.Name == "BallisticBlade" then
+            registerBallisticBlade(descendant)
+        end
+    end
+end
+
+-- Start both trackers immediately if Auto Parry is enabled in the saved config.
 setMagneticGrenadeTracking(AutoParryEnabled)
+setBallisticBladeTracking(AutoParryEnabled)
 
 activeEnemies = {}
 trackedWarnings = {}
