@@ -31,6 +31,10 @@ BRACE_REGULAR_DURABILITY_RATIO = 0.30
 BRACE_RANGER_DURABILITY_RATIO = 0.40
 BRACE_TANK_DURABILITY_RATIO = 0.80
 BRACE_IDLE_QUIET_TIME = 0.25
+-- Durability must remain above zero for this long before Unbreakable can fire.
+-- This prevents a broken BRACE from being activated during brief replication/lag spikes.
+BRACE_DURABILITY_CLEAR_GRACE = 0.12
+braceDurabilityHealthySince = setmetatable({}, { __mode = "k" })
 
 function getBraceTools()
     local tools = {}
@@ -73,17 +77,51 @@ function getBraceStatus(tool)
         meterValue = meter.Value
     end
 
-    return ratio, meterValue
+    return ratio, meterValue, durability
+end
+
+function isBraceDurabilityStable(tool, durability)
+    -- Missing, invalid, zero, or negative durability is treated as broken.
+    if typeof(durability) ~= "number" or durability ~= durability
+        or durability == math.huge or durability == -math.huge or durability <= 0 then
+        braceDurabilityHealthySince[tool] = nil
+        braceUnbreakableFired[tool] = nil
+        return false
+    end
+
+    local now = os.clock()
+    local healthySince = braceDurabilityHealthySince[tool]
+    if not healthySince then
+        braceDurabilityHealthySince[tool] = now
+        return false
+    end
+
+    if now - healthySince < BRACE_DURABILITY_CLEAR_GRACE then
+        return false
+    end
+
+    -- Read the live attribute again immediately before allowing activation.
+    local latestDurability = tool:GetAttribute("Durability")
+    if typeof(latestDurability) ~= "number" or latestDurability ~= latestDurability
+        or latestDurability == math.huge or latestDurability == -math.huge or latestDurability <= 0 then
+        braceDurabilityHealthySince[tool] = nil
+        braceUnbreakableFired[tool] = nil
+        return false
+    end
+
+    return true
 end
 
 function fireBraceUnbreakable(parryType)
     local threshold
     if parryType == "Trident" then
-        threshold = 1 -- Trident qualifies at any durability.
+        threshold = 1 -- Trident qualifies at any positive durability.
     elseif parryType == "Tank" then
         threshold = BRACE_TANK_DURABILITY_RATIO
     elseif parryType == "Ranger" then
         threshold = BRACE_RANGER_DURABILITY_RATIO
+    elseif parryType == "Idle" then
+        threshold = BRACE_IDLE_DURABILITY_RATIO
     else
         threshold = BRACE_REGULAR_DURABILITY_RATIO
     end
@@ -91,19 +129,29 @@ function fireBraceUnbreakable(parryType)
     local latestActivation = nil
 
     for _, tool in ipairs(getBraceTools()) do
-        local ratio, meterValue = getBraceStatus(tool)
+        local ratio, meterValue, durability = getBraceStatus(tool)
         local meterReady = typeof(meterValue) == "number" and meterValue >= 100
-        local durabilityCondition = parryType == "Trident"
-            or (typeof(ratio) == "number" and ratio <= threshold)
+        local durabilityStable = isBraceDurabilityStable(tool, durability)
+        local durabilityCondition = durabilityStable and (parryType == "Trident"
+            or (typeof(ratio) == "number" and ratio <= threshold))
 
         if meterReady and durabilityCondition then
             local activatedAt = braceUnbreakableFired[tool]
             if not activatedAt then
                 local unbreakable = tool:FindFirstChild("Unbreakable")
                 if unbreakable and unbreakable:IsA("RemoteEvent") then
-                    unbreakable:FireServer()
-                    activatedAt = os.clock()
-                    braceUnbreakableFired[tool] = activatedAt
+                    -- Final guard against a durability change between the status read and remote call.
+                    local finalDurability = tool:GetAttribute("Durability")
+                    if typeof(finalDurability) == "number" and finalDurability > 0
+                        and finalDurability == finalDurability
+                        and finalDurability ~= math.huge and finalDurability ~= -math.huge then
+                        unbreakable:FireServer()
+                        activatedAt = os.clock()
+                        braceUnbreakableFired[tool] = activatedAt
+                    else
+                        braceDurabilityHealthySince[tool] = nil
+                        braceUnbreakableFired[tool] = nil
+                    end
                 end
             end
 
@@ -120,25 +168,19 @@ function fireBraceUnbreakable(parryType)
 end
 
 function checkIdleBraceUnbreakable()
+    -- Keep the durability stability timer current even while the idle trigger is quiet.
+    for _, tool in ipairs(getBraceTools()) do
+        local _, _, durability = getBraceStatus(tool)
+        isBraceDurabilityStable(tool, durability)
+    end
+
     -- Do not treat the idle safeguard as an upcoming attack/parry condition.
     if os.clock() - lastBraceParryAt < BRACE_IDLE_QUIET_TIME then
         return
     end
 
-    for _, tool in ipairs(getBraceTools()) do
-        local ratio, meterValue = getBraceStatus(tool)
-        local meterReady = typeof(meterValue) == "number" and meterValue >= 100
-        if meterReady and typeof(ratio) == "number" and ratio <= BRACE_IDLE_DURABILITY_RATIO
-            and not braceUnbreakableFired[tool] then
-            local unbreakable = tool:FindFirstChild("Unbreakable")
-            if unbreakable and unbreakable:IsA("RemoteEvent") then
-                unbreakable:FireServer()
-                braceUnbreakableFired[tool] = os.clock()
-            end
-        elseif not meterReady then
-            braceUnbreakableFired[tool] = nil
-        end
-    end
+    -- Use the same guarded activation path as every attack-triggered Unbreakable.
+    fireBraceUnbreakable("Idle")
 end
 
 BRACE_UNBREAKABLE_LEAD_TIME = 0.1
@@ -455,6 +497,7 @@ enemyNames = {
     Ranger = true,
     Fusilier = true,
     APU = true,
+    Ares = true,
     Gunner = true
 }
 
@@ -472,6 +515,25 @@ TRIDENT_ATTACK_IDS = {
     ["131038622146422"] = true
 }
 
+-- Ares animation-specific timing and validation.
+-- The cone is measured in full 3D from Ares' Head.LookVector toward the player's Head.
+ARES_ATTACKS = {
+    -- Close melees: Unbreakable at +0.1s, parry at +0.3s.
+    ["13088116174"] = { Range = 40, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13088221360"] = { Range = 40, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+
+    -- Slam: no facing cone, but requires head-to-head line of sight.
+    ["13346901690"] = { Range = 175, Cone = nil, UnbreakableDelay = 0, ParryDelay = 0.2 },
+
+    -- Gun dashes.
+    ["13144359664"] = { Range = 70, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13144604106"] = { Range = 70, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+
+    -- Knife dashes.
+    ["13088411638"] = { Range = 90, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13310059159"] = { Range = 90, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 }
+}
+
 trackedEnemyConnections = {}
 trackedTankConnections = {}
 trackedBeaconConnections = {}
@@ -486,6 +548,61 @@ heartbeatBusy = false
 
 function getEnemyRoot(enemy)
     return enemy.PrimaryPart or enemy:FindFirstChild("HumanoidRootPart")
+end
+
+function isAresAttackValid(enemy, state, maxDistance, coneAngle)
+    if not enemy or not state then
+        return false
+    end
+
+    local character = LocalPlayer.Character
+    local playerHead = character and character:FindFirstChild("Head")
+    local playerRoot = character and character:FindFirstChild("HumanoidRootPart")
+    local enemyRoot = state and (state.root or getEnemyRoot(enemy))
+    local enemyHead = enemy and enemy:FindFirstChild("Head")
+
+    if not character or not playerHead or not playerHead:IsA("BasePart")
+        or not playerRoot or not playerRoot:IsA("BasePart")
+        or not enemyRoot or not enemyRoot:IsA("BasePart")
+        or not enemyHead or not enemyHead:IsA("BasePart") then
+        return false
+    end
+
+    if (playerRoot.Position - enemyRoot.Position).Magnitude > maxDistance then
+        return false
+    end
+
+    local enemyToPlayerHead = playerHead.Position - enemyHead.Position
+    if coneAngle then
+        if enemyToPlayerHead.Magnitude <= 0 then
+            return false
+        end
+
+        local facingDot = math.clamp(enemyHead.CFrame.LookVector:Dot(enemyToPlayerHead.Unit), -1, 1)
+        local facingAngle = math.deg(math.acos(facingDot))
+        if facingAngle > coneAngle then
+            return false
+        end
+    end
+
+    -- Cast from the player's Head directly toward Ares' Head; only the local
+    -- character is excluded so intervening geometry can block the parry.
+    local rayParams = state.aresRaycastParams
+    if not rayParams then
+        rayParams = RaycastParams.new()
+        rayParams.FilterType = Enum.RaycastFilterType.Exclude
+        state.aresRaycastParams = rayParams
+    end
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+    rayParams.FilterDescendantsInstances = { character }
+
+    local rayDirection = enemyHead.Position - playerHead.Position
+    if rayDirection.Magnitude <= 0 then
+        return false
+    end
+
+    local rayResult = workspace:Raycast(playerHead.Position, rayDirection, rayParams)
+    return not rayResult or rayResult.Instance:IsDescendantOf(enemy)
 end
 
 function refreshEnemyCache(enemy, state)
@@ -641,7 +758,8 @@ function registerEnemy(enemy)
         root = nil,
         headPart = enemy:FindFirstChild("Head") or enemy.PrimaryPart,
         raycastParams = RaycastParams.new(),
-        gunnerRaycastParams = RaycastParams.new()
+        gunnerRaycastParams = RaycastParams.new(),
+        aresRaycastParams = RaycastParams.new()
     }
     state.raycastParams.FilterType = Enum.RaycastFilterType.Exclude
     state.raycastParams.FilterDescendantsInstances = { enemyCharacter, enemy }
@@ -1508,7 +1626,8 @@ RunService.Heartbeat:Connect(function(dt)
                 continue
             end
 
-            if enemy.Name == "Trident" or enemy.Name == "Fusilier" or enemy.Name == "Cloaker" or enemy.Name == "APU" then
+            if enemy.Name == "Trident" or enemy.Name == "Fusilier" or enemy.Name == "Cloaker"
+                or enemy.Name == "APU" or enemy.Name == "Ares" then
                 local animator = state.animator
                 if (not state.animConn or not state.animConn.Connected) and animator then
                     state.animConn = animator.AnimationPlayed:Connect(function(track)
@@ -1516,6 +1635,7 @@ RunService.Heartbeat:Connect(function(dt)
                             local animId = track.Animation.AnimationId
                             local extractedId = string.match(animId, "%d+")
                             local distThreshold = (enemy.Name == "Cloaker" or enemy.Name == "APU") and 25 or 33
+                            local aresAttack = enemy.Name == "Ares" and ARES_ATTACKS[extractedId] or nil
                             local isAttackAnim = false
 
                             if enemy.Name == "Trident" and TRIDENT_ATTACK_IDS[extractedId] then
@@ -1529,9 +1649,40 @@ RunService.Heartbeat:Connect(function(dt)
                                 isAttackAnim = true
                             elseif enemy.Name == "APU" and extractedId == "12123986683" then
                                 isAttackAnim = true
+                            elseif enemy.Name == "Ares" and aresAttack then
+                                isAttackAnim = true
                             end
 
                             if isAttackAnim then
+                                if enemy.Name == "Ares" then
+                                    local function isStillValidAresAttack()
+                                        return AutoParryEnabled
+                                            and trackedEnemies[enemy] == state
+                                            and enemy:IsDescendantOf(workspace)
+                                            and isAresAttackValid(enemy, state, aresAttack.Range, aresAttack.Cone)
+                                    end
+
+                                    local function executeAresUnbreakable()
+                                        if isStillValidAresAttack() then
+                                            fireBraceUnbreakable("Regular")
+                                        end
+                                    end
+
+                                    local function executeAresParry()
+                                        if isStillValidAresAttack() then
+                                            fireParry("Regular", true)
+                                        end
+                                    end
+
+                                    if aresAttack.UnbreakableDelay <= 0 then
+                                        executeAresUnbreakable()
+                                    else
+                                        task.delay(aresAttack.UnbreakableDelay, executeAresUnbreakable)
+                                    end
+                                    task.delay(aresAttack.ParryDelay, executeAresParry)
+                                    return
+                                end
+
                                 if enemy.Name == "Trident" then
                                     local prepCharacter = LocalPlayer.Character
                                     local prepHrp = prepCharacter and prepCharacter:FindFirstChild("HumanoidRootPart")
@@ -1546,7 +1697,8 @@ RunService.Heartbeat:Connect(function(dt)
                                     local liveChar = LocalPlayer.Character
                                     local liveHrp = liveChar and liveChar:FindFirstChild("HumanoidRootPart")
                                     local liveRoot = state.root
-                                    if AutoParryEnabled and liveHrp and liveRoot and liveRoot.Parent
+                                    if AutoParryEnabled and trackedEnemies[enemy] == state
+                                        and liveHrp and liveRoot and liveRoot.Parent
                                         and enemy:IsDescendantOf(workspace) then
                                         local currentDist = (liveHrp.Position - liveRoot.Position).Magnitude
                                         if currentDist <= distThreshold then
@@ -1555,7 +1707,23 @@ RunService.Heartbeat:Connect(function(dt)
                                     end
                                 end
 
-                                if enemy.Name == "Cloaker" or enemy.Name == "APU" then
+                                if enemy.Name == "APU" then
+                                    local function executeApuUnbreakable()
+                                        local liveChar = LocalPlayer.Character
+                                        local liveHrp = liveChar and liveChar:FindFirstChild("HumanoidRootPart")
+                                        local liveRoot = state.root
+                                        if AutoParryEnabled and trackedEnemies[enemy] == state
+                                            and liveHrp and liveRoot and liveRoot.Parent
+                                            and enemy:IsDescendantOf(workspace)
+                                            and (liveHrp.Position - liveRoot.Position).Magnitude <= distThreshold then
+                                            fireBraceUnbreakable("Regular")
+                                        end
+                                    end
+
+                                    -- APU: Unbreakable at +0.2s, then parry at +0.3s.
+                                    task.delay(0.2, executeApuUnbreakable)
+                                    task.delay(0.3, executeParry)
+                                elseif enemy.Name == "Cloaker" then
                                     executeParry()
                                 else
                                     task.delay(0.3, executeParry)
