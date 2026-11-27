@@ -491,12 +491,14 @@ setMagneticGrenadeTracking = function(enabled)
 end
 
 --// BallisticBlade Beep Auto Parry
--- Watches every Beep sound in Workspace and resolves its BallisticBlade ancestor.
--- This supports workspace.BallisticBlade.Rear.Beep and nested character models.
+-- Tracks every Beep under every instance named BallisticBlade, whether that
+-- instance is a Part, UnionOperation, Model, Folder, or nested in a character.
+-- The blade's current descendant-part positions are rechecked at both timings.
 BALLISTIC_BLADE_RANGE = 55
 BALLISTIC_BLADE_RANGE_SQUARED = BALLISTIC_BLADE_RANGE * BALLISTIC_BLADE_RANGE
-BALLISTIC_BLADE_UNBREAKABLE_TIME = 0.45
-BALLISTIC_BLADE_PARRY_TIME = 0.6
+BALLISTIC_BLADE_UNBREAKABLE_TIME = 0.3
+BALLISTIC_BLADE_PARRY_TIME = 0.45
+
 trackedBallisticBeepSounds = setmetatable({}, { __mode = "k" })
 ballisticBladeAddedConnection = nil
 ballisticBladeRemovingConnection = nil
@@ -520,8 +522,10 @@ function getBallisticBladeDistanceSquared(blade)
     if not blade or not blade:IsDescendantOf(workspace) then return nil end
 
     local closestDistanceSquared = nil
+
     local function checkPart(candidate)
         if candidate and candidate:IsA("BasePart") then
+            -- Read Position now, not when the Beep first started.
             local difference = hrp.Position - candidate.Position
             local distanceSquared = difference:Dot(difference)
             if not closestDistanceSquared or distanceSquared < closestDistanceSquared then
@@ -536,6 +540,7 @@ function getBallisticBladeDistanceSquared(blade)
             checkPart(descendant)
         end
     end
+
     return closestDistanceSquared
 end
 
@@ -543,8 +548,6 @@ function registerBallisticBeepSound(sound)
     if not sound or not sound:IsA("Sound") then return end
     if sound.Name ~= "Beep" and sound.Name ~= ".Beep" then return end
     if not sound:IsDescendantOf(workspace) or trackedBallisticBeepSounds[sound] then return end
-
-    -- Only register Beep sounds that are actually underneath a BallisticBlade.
     if not findBallisticBladeAncestor(sound) then return end
 
     trackedBallisticBeepSounds[sound] = {
@@ -553,6 +556,36 @@ function registerBallisticBeepSound(sound)
         parryFired = false,
         lastTimePosition = 0
     }
+end
+
+function scanBallisticBladeSounds(instance)
+    if not instance then return end
+
+    if instance:IsA("Sound") then
+        registerBallisticBeepSound(instance)
+    end
+
+    -- Also scan newly inserted containers, so pre-existing nested Beep sounds
+    -- are discovered even when an entire Model/Folder is parented at once.
+    for _, descendant in ipairs(instance:GetDescendants()) do
+        if descendant:IsA("Sound") then
+            registerBallisticBeepSound(descendant)
+        end
+    end
+end
+
+function removeBallisticBladeSounds(instance)
+    if not instance then return end
+
+    if instance:IsA("Sound") then
+        trackedBallisticBeepSounds[instance] = nil
+    end
+
+    for _, descendant in ipairs(instance:GetDescendants()) do
+        if descendant:IsA("Sound") then
+            trackedBallisticBeepSounds[descendant] = nil
+        end
+    end
 end
 
 function setBallisticBladeTracking(enabled)
@@ -575,72 +608,73 @@ function setBallisticBladeTracking(enabled)
 
     if ballisticBladeHeartbeatConnection then return end
 
-    -- Initial discovery includes sounds already playing when Auto Parry is enabled.
-    for _, descendant in ipairs(workspace:GetDescendants()) do
-        if descendant:IsA("Sound") then
-            registerBallisticBeepSound(descendant)
-        end
-    end
+    -- Initial scan catches all existing BallisticBlade containers and Beep sounds.
+    scanBallisticBladeSounds(workspace)
 
-    -- Catch sounds added later anywhere in Workspace, including character models.
+    -- Scan every inserted object, not only BaseParts or Sounds. This covers
+    -- complete Models/Folders containing a BallisticBlade and its Beep.
     ballisticBladeAddedConnection = workspace.DescendantAdded:Connect(function(descendant)
-        if descendant:IsA("Sound") then
-            registerBallisticBeepSound(descendant)
-        end
+        scanBallisticBladeSounds(descendant)
     end)
 
     ballisticBladeRemovingConnection = workspace.DescendantRemoving:Connect(function(descendant)
-        if descendant:IsA("Sound") then
-            trackedBallisticBeepSounds[descendant] = nil
-        end
+        removeBallisticBladeSounds(descendant)
     end)
 
-    -- Poll live TimePosition rather than relying on a delayed task that can miss
-    -- a threshold when playback starts late or TimePosition advances in a jump.
+    -- Check every tracked Beep independently. Its BallisticBlade ancestor and
+    -- live distance are resolved again at each timing threshold.
     ballisticBladeHeartbeatConnection = RunService.Heartbeat:Connect(function()
         if not AutoParryEnabled then return end
 
         for sound, state in pairs(trackedBallisticBeepSounds) do
             if not sound:IsDescendantOf(workspace) then
                 trackedBallisticBeepSounds[sound] = nil
-            elseif not findBallisticBladeAncestor(sound) then
-                trackedBallisticBeepSounds[sound] = nil
-            elseif sound.IsPlaying then
-                local timePosition = sound.TimePosition
-
-                -- A fresh playback starts at the beginning, or after a loop/reset.
-                if not state.wasPlaying or timePosition + 0.03 < state.lastTimePosition then
-                    state.wasPlaying = true
-                    state.unbreakableFired = false
-                    state.parryFired = false
-                end
-
-                state.lastTimePosition = timePosition
+            else
                 local blade = findBallisticBladeAncestor(sound)
 
-                if blade and not state.unbreakableFired
-                    and timePosition >= BALLISTIC_BLADE_UNBREAKABLE_TIME then
-                    state.unbreakableFired = true
-                    local distanceSquared = getBallisticBladeDistanceSquared(blade)
-                    if distanceSquared and distanceSquared <= BALLISTIC_BLADE_RANGE_SQUARED then
-                        fireBraceUnbreakable("Regular")
-                    end
-                end
+                if not blade then
+                    trackedBallisticBeepSounds[sound] = nil
+                elseif sound.IsPlaying then
+                    local timePosition = sound.TimePosition
 
-                if blade and not state.parryFired
-                    and timePosition >= BALLISTIC_BLADE_PARRY_TIME then
-                    state.parryFired = true
-                    local distanceSquared = getBallisticBladeDistanceSquared(blade)
-                    if distanceSquared and distanceSquared <= BALLISTIC_BLADE_RANGE_SQUARED then
-                        -- Preserve the exact 0.60s trigger; Unbreakable was attempted at 0.45s.
-                        fireParry("Regular", true, true)
+                    -- Reset state for a new playback or a looping/reset sound.
+                    if not state.wasPlaying or timePosition + 0.03 < state.lastTimePosition then
+                        state.wasPlaying = true
+                        state.unbreakableFired = false
+                        state.parryFired = false
                     end
+
+                    state.lastTimePosition = timePosition
+
+                    if not state.unbreakableFired
+                        and timePosition >= BALLISTIC_BLADE_UNBREAKABLE_TIME then
+                        state.unbreakableFired = true
+
+                        -- Re-resolve the ancestor and its current parts at 0.30s, immediately before the parry window.
+                        blade = findBallisticBladeAncestor(sound)
+                        local distanceSquared = blade and getBallisticBladeDistanceSquared(blade)
+                        if distanceSquared and distanceSquared <= BALLISTIC_BLADE_RANGE_SQUARED then
+                            fireBraceUnbreakable("Regular")
+                        end
+                    end
+
+                    if not state.parryFired
+                        and timePosition >= BALLISTIC_BLADE_PARRY_TIME then
+                        state.parryFired = true
+
+                        -- Re-resolve again at 0.45s; the blade may have moved.
+                        blade = findBallisticBladeAncestor(sound)
+                        local distanceSquared = blade and getBallisticBladeDistanceSquared(blade)
+                        if distanceSquared and distanceSquared <= BALLISTIC_BLADE_RANGE_SQUARED then
+                            fireParry("Regular", true, true)
+                        end
+                    end
+                else
+                    state.wasPlaying = false
+                    state.unbreakableFired = false
+                    state.parryFired = false
+                    state.lastTimePosition = 0
                 end
-            else
-                state.wasPlaying = false
-                state.unbreakableFired = false
-                state.parryFired = false
-                state.lastTimePosition = 0
             end
         end
     end)
