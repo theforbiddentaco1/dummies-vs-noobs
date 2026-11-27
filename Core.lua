@@ -29,21 +29,8 @@ RunService = game:GetService("RunService")
 ReplicatedStorage = game:GetService("ReplicatedStorage")
 LocalPlayer = Players.LocalPlayer
 
-COLORS = {
-    Background = Color3.fromHex("#121212"),
-    Sidebar = Color3.fromHex("#1A1A1A"),
-    TabButton = Color3.fromHex("#262626"),
-    Accent = Color3.fromHex("#5C5C5C"),
-    ToggleOff = Color3.fromHex("#333333"),
-    ToggleOn = Color3.fromHex("#666666"),
-    RowBackground = Color3.fromHex("#1A1A1A"),
-    Text = Color3.fromRGB(200, 200, 200),
-    ActiveOutline = Color3.fromHex("#404040"),
-    SliderBar = Color3.fromHex("#121212"),
-    SliderFill = Color3.fromHex("#5C5C5C"),
-    White = Color3.fromRGB(255, 255, 255), 
-    Black = Color3.fromRGB(0, 0, 0)
-}
+-- COLORS is supplied by Theme.lua (loaded before Core.lua).
+COLORS = THEME.Colors
 
 WeaponModEnabled = CONFIG.WeaponMod
 HitboxesEnabled = CONFIG.Hitboxes
@@ -115,27 +102,27 @@ pcall(function()
 end)
 
 Dot = Instance.new("Frame")
-Dot.Name, Dot.Size, Dot.AnchorPoint, Dot.BackgroundColor3, Dot.Visible, Dot.Parent = "CursorDot", UDim2.new(0, 8, 0, 8), Vector2.new(0.5, 0.5), Color3.fromRGB(46, 204, 113), false, IndicatorGui
+Dot.Name, Dot.Size, Dot.AnchorPoint, Dot.BackgroundColor3, Dot.Visible, Dot.Parent = "CursorDot", THEME.Indicator.Size, Vector2.new(0.5, 0.5), COLORS.Indicator, false, IndicatorGui
 DotCorner = Instance.new("UICorner")
-DotCorner.CornerRadius, DotCorner.Parent = UDim.new(1, 0), Dot
+DotCorner.CornerRadius, DotCorner.Parent = THEME.Indicator.CornerRadius, Dot
 
 MainFrame = Instance.new("Frame")
-MainFrame.Name, MainFrame.Size, MainFrame.Position, MainFrame.BackgroundColor3, MainFrame.BorderSizePixel, MainFrame.ClipsDescendants, MainFrame.Parent = "MainFrame", UDim2.new(0, 500, 0, 320), UDim2.new(0.5, -250, 0.5, -160), COLORS.Background, 0, true, ScreenGui
+MainFrame.Name, MainFrame.Size, MainFrame.Position, MainFrame.BackgroundColor3, MainFrame.BorderSizePixel, MainFrame.ClipsDescendants, MainFrame.Parent = "MainFrame", THEME.Window.Size, THEME.Window.Position, COLORS.Background, 0, true, ScreenGui
 
-MainCorner = Instance.new("UICorner"); MainCorner.CornerRadius, MainCorner.Parent = UDim.new(0, 8), MainFrame
-MainStroke = Instance.new("UIStroke"); MainStroke.Color, MainStroke.Thickness, MainStroke.Parent = COLORS.ActiveOutline, 2, MainFrame
+MainCorner = Instance.new("UICorner"); MainCorner.CornerRadius, MainCorner.Parent = UDim.new(0, THEME.Window.CornerRadius), MainFrame
+MainStroke = Instance.new("UIStroke"); MainStroke.Color, MainStroke.Thickness, MainStroke.Parent = COLORS.ActiveOutline, THEME.Window.OutlineThickness, MainFrame
 
-Sidebar = Instance.new("Frame"); Sidebar.Name, Sidebar.Size, Sidebar.Position, Sidebar.BackgroundColor3, Sidebar.BorderSizePixel, Sidebar.Parent = "Sidebar", UDim2.new(0, 130, 1, 0), UDim2.new(0, 0, 0, 0), COLORS.Sidebar, 0, MainFrame
-SidebarCorner = Instance.new("UICorner"); SidebarCorner.CornerRadius, SidebarCorner.Parent = UDim.new(0, 8), Sidebar
+Sidebar = Instance.new("Frame"); Sidebar.Name, Sidebar.Size, Sidebar.Position, Sidebar.BackgroundColor3, Sidebar.BorderSizePixel, Sidebar.Parent = "Sidebar", UDim2.new(0, THEME.Sidebar.Width, 1, 0), UDim2.new(0, 0, 0, 0), COLORS.Sidebar, 0, MainFrame
+SidebarCorner = Instance.new("UICorner"); SidebarCorner.CornerRadius, SidebarCorner.Parent = UDim.new(0, THEME.Sidebar.CornerRadius), Sidebar
 
 SidebarLayout = Instance.new("UIListLayout")
-SidebarLayout.Padding, SidebarLayout.HorizontalAlignment, SidebarLayout.VerticalAlignment, SidebarLayout.SortOrder, SidebarLayout.Parent = UDim.new(0, 6), Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top, Enum.SortOrder.LayoutOrder, Sidebar
+SidebarLayout.Padding, SidebarLayout.HorizontalAlignment, SidebarLayout.VerticalAlignment, SidebarLayout.SortOrder, SidebarLayout.Parent = UDim.new(0, THEME.Sidebar.ButtonGap), Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top, Enum.SortOrder.LayoutOrder, Sidebar
 
 SidebarPadding = Instance.new("UIPadding")
-SidebarPadding.PaddingTop, SidebarPadding.Parent = UDim.new(0, 12), Sidebar
+SidebarPadding.PaddingTop, SidebarPadding.Parent = UDim.new(0, THEME.Sidebar.TopPadding), Sidebar
 
 Container = Instance.new("Frame")
-Container.Name, Container.Size, Container.Position, Container.BackgroundTransparency, Container.Parent = "Container", UDim2.new(1, -142, 1, -20), UDim2.new(0, 136, 0, 12), 1, MainFrame
+Container.Name, Container.Size, Container.Position, Container.BackgroundTransparency, Container.Parent = "Container", THEME.Content.Size, THEME.Content.Position, 1, MainFrame
 
 tabs, tabFrames, tabButtons = {"mods", "[ + ]", "toggles", "visual"}, {}, {}
 
@@ -154,16 +141,16 @@ end
 
 for i, name in ipairs(tabs) do
     local TabBtn = Instance.new("TextButton")
-    TabBtn.Name, TabBtn.Size, TabBtn.BackgroundColor3, TabBtn.BorderSizePixel, TabBtn.Text, TabBtn.TextColor3, TabBtn.Font, TabBtn.TextSize, TabBtn.LayoutOrder, TabBtn.Parent = name .. "Tab", UDim2.new(0.9, 0, 0, 32), COLORS.TabButton, 0, name, COLORS.Text, Enum.Font.GothamBold, 14, i, Sidebar
+    TabBtn.Name, TabBtn.Size, TabBtn.BackgroundColor3, TabBtn.BorderSizePixel, TabBtn.Text, TabBtn.TextColor3, TabBtn.Font, TabBtn.TextSize, TabBtn.LayoutOrder, TabBtn.Parent = name .. "Tab", THEME.Tabs.Size, COLORS.TabButton, 0, name, COLORS.Text, THEME.Typography.TabFont, THEME.Typography.TabTextSize, i, Sidebar
     
     local BtnCorner = Instance.new("UICorner")
-    BtnCorner.CornerRadius, BtnCorner.Parent = UDim.new(0, 6), TabBtn
+    BtnCorner.CornerRadius, BtnCorner.Parent = UDim.new(0, THEME.Tabs.CornerRadius), TabBtn
     
     local PageFrame = Instance.new("ScrollingFrame")
     PageFrame.Name = name .. "Page"
     PageFrame.Size = UDim2.new(1, 0, 1, 0)
     PageFrame.BackgroundTransparency = 1
-    PageFrame.ScrollBarThickness = 6
+    PageFrame.ScrollBarThickness = THEME.Pages.ScrollBarThickness
     PageFrame.ScrollBarImageColor3 = COLORS.Accent
     PageFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
     PageFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -182,16 +169,16 @@ for i, name in ipairs(tabs) do
 end
 
 TogglesLayout = Instance.new("UIListLayout")
-TogglesLayout.Padding, TogglesLayout.Parent = UDim.new(0, 6), tabFrames["toggles"]
+TogglesLayout.Padding, TogglesLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), tabFrames["toggles"]
 
 ModsLayout = Instance.new("UIListLayout")
-ModsLayout.Padding, ModsLayout.Parent = UDim.new(0, 6), tabFrames["mods"]
+ModsLayout.Padding, ModsLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), tabFrames["mods"]
 
 PlusLayout = Instance.new("UIListLayout")
-PlusLayout.Padding, PlusLayout.SortOrder, PlusLayout.Parent = UDim.new(0, 6), Enum.SortOrder.LayoutOrder, tabFrames["[ + ]"]
+PlusLayout.Padding, PlusLayout.SortOrder, PlusLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), Enum.SortOrder.LayoutOrder, tabFrames["[ + ]"]
 
 VisualLayout = Instance.new("UIListLayout")
-VisualLayout.Padding, VisualLayout.Parent = UDim.new(0, 6), tabFrames["visual"]
+VisualLayout.Padding, VisualLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), tabFrames["visual"]
 
 updateSelfHealUI, destroyVisualizer = nil, nil
 adjustHitboxesAndHead, resizeButterzone = nil, nil
