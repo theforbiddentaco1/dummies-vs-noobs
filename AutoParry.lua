@@ -723,8 +723,8 @@ TRIDENT_ATTACK_IDS = {
 -- Facing cones are measured horizontally (XZ plane); there is no vertical-angle cap.
 ARES_ATTACKS = {
     -- Close melees: Unbreakable at +0.1s, parry at +0.3s.
-    ["13088116174"] = { Range = 40, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
-    ["13088221360"] = { Range = 40, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13088116174"] = { Range = 40, Cone = nil, DistanceOnly = true, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13088221360"] = { Range = 40, Cone = nil, DistanceOnly = true, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
 
     -- Slam: no facing cone, but requires head-to-head line of sight.
     ["13346901690"] = { Range = 175, Cone = nil, UnbreakableDelay = 0.25, ParryDelay = 0.2 },
@@ -754,25 +754,34 @@ function getEnemyRoot(enemy)
     return enemy.PrimaryPart or enemy:FindFirstChild("HumanoidRootPart")
 end
 
-function isAresAttackValid(enemy, state, maxDistance, coneAngle)
+function isAresAttackValid(enemy, state, maxDistance, coneAngle, distanceOnly)
     if not enemy or not state then
         return false
     end
 
     local character = LocalPlayer.Character
-    local playerHead = character and character:FindFirstChild("Head")
     local playerRoot = character and character:FindFirstChild("HumanoidRootPart")
     local enemyRoot = state and (state.root or getEnemyRoot(enemy))
-    local enemyHead = enemy and enemy:FindFirstChild("Head")
 
-    if not character or not playerHead or not playerHead:IsA("BasePart")
-        or not playerRoot or not playerRoot:IsA("BasePart")
-        or not enemyRoot or not enemyRoot:IsA("BasePart")
-        or not enemyHead or not enemyHead:IsA("BasePart") then
+    if not character or not playerRoot or not playerRoot:IsA("BasePart")
+        or not enemyRoot or not enemyRoot:IsA("BasePart") then
         return false
     end
 
     if (playerRoot.Position - enemyRoot.Position).Magnitude > maxDistance then
+        return false
+    end
+
+    -- Close melee animations intentionally use only root-to-root distance.
+    -- They do not require head checks, a facing cone, or a raycast.
+    if distanceOnly then
+        return true
+    end
+
+    local playerHead = character:FindFirstChild("Head")
+    local enemyHead = enemy and enemy:FindFirstChild("Head")
+    if not playerHead or not playerHead:IsA("BasePart")
+        or not enemyHead or not enemyHead:IsA("BasePart") then
         return false
     end
 
@@ -1868,7 +1877,7 @@ RunService.Heartbeat:Connect(function(dt)
                                         return AutoParryEnabled
                                             and trackedEnemies[enemy] == state
                                             and enemy:IsDescendantOf(workspace)
-                                            and isAresAttackValid(enemy, state, aresAttack.Range, aresAttack.Cone)
+                                            and isAresAttackValid(enemy, state, aresAttack.Range, aresAttack.Cone, aresAttack.DistanceOnly)
                                     end
 
                                     local function executeAresUnbreakable()
