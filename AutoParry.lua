@@ -114,8 +114,8 @@ end
 
 function fireBraceUnbreakable(parryType)
     local threshold
-    if parryType == "Trident" then
-        threshold = 1 -- Trident qualifies at any positive durability.
+    if parryType == "Trident" or parryType == "Ares" then
+        threshold = 1 -- Trident and Ares qualify at any positive durability.
     elseif parryType == "Tank" then
         threshold = BRACE_TANK_DURABILITY_RATIO
     elseif parryType == "Ranger" then
@@ -132,7 +132,7 @@ function fireBraceUnbreakable(parryType)
         local ratio, meterValue, durability = getBraceStatus(tool)
         local meterReady = typeof(meterValue) == "number" and meterValue >= 100
         local durabilityStable = isBraceDurabilityStable(tool, durability)
-        local durabilityCondition = durabilityStable and (parryType == "Trident"
+        local durabilityCondition = durabilityStable and (parryType == "Trident" or parryType == "Ares"
             or (typeof(ratio) == "number" and ratio <= threshold))
 
         if meterReady and durabilityCondition then
@@ -516,22 +516,22 @@ TRIDENT_ATTACK_IDS = {
 }
 
 -- Ares animation-specific timing and validation.
--- The cone is measured in full 3D from Ares' Head.LookVector toward the player's Head.
+-- Facing cones are measured horizontally (XZ plane); there is no vertical-angle cap.
 ARES_ATTACKS = {
     -- Close melees: Unbreakable at +0.1s, parry at +0.3s.
-    ["13088116174"] = { Range = 40, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
-    ["13088221360"] = { Range = 40, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13088116174"] = { Range = 40, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13088221360"] = { Range = 40, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
 
     -- Slam: no facing cone, but requires head-to-head line of sight.
     ["13346901690"] = { Range = 175, Cone = nil, UnbreakableDelay = 0, ParryDelay = 0.2 },
 
     -- Gun dashes.
-    ["13144359664"] = { Range = 70, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
-    ["13144604106"] = { Range = 70, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13144359664"] = { Range = 70, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13144604106"] = { Range = 70, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
 
     -- Knife dashes.
-    ["13088411638"] = { Range = 90, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
-    ["13310059159"] = { Range = 90, Cone = 50, UnbreakableDelay = 0.1, ParryDelay = 0.3 }
+    ["13088411638"] = { Range = 90, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 },
+    ["13310059159"] = { Range = 90, Cone = 120, UnbreakableDelay = 0.1, ParryDelay = 0.3 }
 }
 
 trackedEnemyConnections = {}
@@ -573,15 +573,20 @@ function isAresAttackValid(enemy, state, maxDistance, coneAngle)
     end
 
     local enemyToPlayerHead = playerHead.Position - enemyHead.Position
-    if coneAngle then
-        if enemyToPlayerHead.Magnitude <= 0 then
-            return false
-        end
+    local horizontalToPlayer = Vector3.new(enemyToPlayerHead.X, 0, enemyToPlayerHead.Z)
 
-        local facingDot = math.clamp(enemyHead.CFrame.LookVector:Dot(enemyToPlayerHead.Unit), -1, 1)
-        local facingAngle = math.deg(math.acos(facingDot))
-        if facingAngle > coneAngle then
-            return false
+    if coneAngle then
+        -- The cone is horizontal only. If either horizontal direction is
+        -- undefined (for example, the player is directly above/below Ares),
+        -- do not reject the attack: vertical alignments must remain eligible.
+        local lookVector = enemyHead.CFrame.LookVector
+        local horizontalLook = Vector3.new(lookVector.X, 0, lookVector.Z)
+        if horizontalLook.Magnitude > 1e-6 and horizontalToPlayer.Magnitude > 1e-6 then
+            local facingDot = math.clamp(horizontalLook.Unit:Dot(horizontalToPlayer.Unit), -1, 1)
+            local facingAngle = math.deg(math.acos(facingDot))
+            if facingAngle > coneAngle then
+                return false
+            end
         end
     end
 
@@ -1664,7 +1669,7 @@ RunService.Heartbeat:Connect(function(dt)
 
                                     local function executeAresUnbreakable()
                                         if isStillValidAresAttack() then
-                                            fireBraceUnbreakable("Regular")
+                                            fireBraceUnbreakable("Ares")
                                         end
                                     end
 
