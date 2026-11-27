@@ -27,7 +27,7 @@ weaponProfiles = {
     ["Stonewall"] = { Spread = 0.3, BurstCount = 5, BulletSpeed = 4250, BurstFirerate = math.huge, Firerate = 775, Ammo = 5, HasAmmoLoop = true },
 
     ["Shotgun"] = { Spread = 0.4, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
-    ["Hallsweeper"] = { Spread = 0.4, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
+    ["Hallsweeper"] = { Spread = 0.25, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
     ["Sprinter's Streak"] = { Spread = 0.4, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
         
     ["Jetpack"] = { RefillRate = 99999, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 205 },
