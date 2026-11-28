@@ -20,6 +20,7 @@ weaponProfiles = {
 
     ["DMR"] = { Spread = 0, Ammo = 5, HasAmmoLoop = true },
     ["Gift of Fire"] = { Spread = 0, Ammo = 5, HasAmmoLoop = true },
+    ["Grenadier's Choice"] = { Spread = 0, Ammo = 5, HasAmmoLoop = true },
     ["Armour Peeler"] = { Spread = 0, Ammo = 5, Firerate = 135, FullChargeTime = 0.02, BulletSpeed = 45000, HasAmmoLoop = true },
     
     ["Burst Rifle"] = { Spread = 0.22, BurstCount = 5, BulletSpeed = 4250, BurstFirerate = math.huge, Firerate = 775, Ammo = 5, HasAmmoLoop = true },
