@@ -4,53 +4,62 @@
 
 local FONT_FAMILY = "rbxasset://fonts/families/GothamSSm.json"
 local GAME_FONT = Font.new(FONT_FAMILY, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+local GAME_FONT_BOLD = Font.new(FONT_FAMILY, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 
 THEME = {
     Colors = {
-        Background = Color3.fromRGB(34, 32, 31),
-        Sidebar = Color3.fromRGB(39, 36, 35),
-        TabButton = Color3.fromRGB(55, 49, 48),
+        Background = Color3.fromRGB(0, 0, 0),
+        Sidebar = Color3.fromRGB(0, 0, 0),
+        TabButton = Color3.fromRGB(0, 0, 0),
         Accent = Color3.fromRGB(234, 118, 121), -- requested red: #EA7679
-        ToggleOff = Color3.fromRGB(69, 62, 60),
+        Purple = Color3.fromRGB(170, 170, 255), -- requested lavender accent
+        ToggleOff = Color3.fromRGB(0, 0, 0),
         ToggleOn = Color3.fromRGB(234, 118, 121),
-        RowBackground = Color3.fromRGB(49, 44, 43),
-        Text = Color3.fromRGB(245, 242, 240),
-        ActiveOutline = Color3.fromRGB(20, 18, 18),
+        RowBackground = Color3.fromRGB(0, 0, 0),
+        Text = Color3.fromRGB(255, 255, 255),
+        ActiveOutline = Color3.fromRGB(0, 0, 0),
         SliderBar = Color3.fromRGB(30, 27, 27),
         SliderFill = Color3.fromRGB(234, 118, 121),
         White = Color3.fromRGB(255, 255, 255),
-        Black = Color3.fromRGB(18, 16, 16),
+        Black = Color3.fromRGB(0, 0, 0),
         Indicator = Color3.fromRGB(234, 118, 121),
     },
 
     Typography = {
         FontFace = GAME_FONT,
-        TabFontFace = GAME_FONT,
+        RegularFontFace = GAME_FONT,
+        BoldFontFace = GAME_FONT_BOLD,
+        TabFontFace = GAME_FONT_BOLD,
+        SectionFontFace = GAME_FONT_BOLD,
         BodyFontFace = GAME_FONT,
         ButtonFontFace = GAME_FONT,
+        ValueFontFace = GAME_FONT,
         TabTextSize = 14,
         BodyTextSize = 14,
         ButtonTextSize = 12,
+        SectionTextSize = 15,
     },
 
     -- Transparency is Roblox BackgroundTransparency: 0 = opaque, 1 = invisible.
     Transparency = {
-        Window = 0.16,
-        Sidebar = 0.12,
-        Row = 0.18,
-        Tab = 0.16,
+        Window = 0.80,
+        Sidebar = 1,
+        Row = 0.80,
+        Tab = 0.80,
         ToggleOn = 0.08,
-        ToggleOff = 0.22,
-        SliderTrack = 0.12,
+        ToggleOff = 0.80,
+        SliderTrack = 0.80,
         SliderFill = 0.06,
         Active = 0.08,
     },
 
     Window = {
-        Size = UDim2.new(0, 500, 0, 320),
-        Position = UDim2.new(0.5, -250, 0.5, -160),
-        CornerRadius = 8,
-        OutlineThickness = 1.5,
+        Size = UDim2.new(0.30, 0, 0.375, 0),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        MinimumSize = Vector2.new(420, 340),
+        CornerRadius = 7,
+        OutlineThickness = 1,
     },
 
     Indicator = {
@@ -58,30 +67,34 @@ THEME = {
         CornerRadius = UDim.new(1, 0),
     },
 
-    Sidebar = {
-        Width = 130,
-        CornerRadius = 8,
-        TopPadding = 12,
-        ButtonGap = 6,
-    },
+    Sidebar = { Width = 0, CornerRadius = 0, TopPadding = 0, ButtonGap = 0 },
 
     Content = {
-        Size = UDim2.new(1, -142, 1, -20),
-        Position = UDim2.new(0, 136, 0, 12),
+        Size = UDim2.new(1, -18, 1, -52),
+        Position = UDim2.new(0, 9, 0, 44),
     },
 
     Tabs = {
-        Size = UDim2.new(0.9, 0, 0, 32),
+        Height = 34,
+        Gap = 5,
+        Width = 112,
         CornerRadius = 6,
+        Top = 7,
+        Left = 9,
+        StrokeThickness = 1,
     },
 
+    CloseButton = { Size = UDim2.new(0, 28, 0, 28), Offset = Vector2.new(-7, 7), CornerRadius = 5 },
+
+    Sections = { Height = 28, Gap = 8, DividerThickness = 1, TextSize = 15 },
+
     Pages = {
-        ScrollBarThickness = 6,
-        ItemGap = 9,
+        ScrollBarThickness = 4,
+        ItemGap = 7,
     },
 
     Controls = {
-        RowSize = UDim2.new(1, -10, 0, 36),
+        RowSize = UDim2.new(1, -8, 0, 34),
         RowCornerRadius = 8,
         StrokeThickness = 1.25,
         HorizontalPadding = 12,
@@ -112,7 +125,7 @@ function applyThemeText(instance)
     instance.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
     instance.TextStrokeTransparency = 0
     instance.TextTransparency = 0
-    instance.FontFace = THEME.Typography.BodyFontFace
+    -- FontFace is assigned by each control so Regular/Bold hierarchy is preserved.
 end
 
 -- Convert visible UI labels to title case while preserving common acronyms.
