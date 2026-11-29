@@ -110,13 +110,25 @@ function fireHealingEvent(verifyHit, targetHumanoid)
         return false
     end
 
+    local tool = verifyHit.Parent
+    local verifyFire = tool and tool:FindFirstChild("VerifyFire")
+
+    if not verifyFire or not verifyFire:IsA("RemoteEvent") then
+        return false
+    end
+
     local now = os.clock()
     if now - lastHealingEventTime < HEAL_EVENT_INTERVAL then
         return false
     end
 
     local healingMode = (lastHealingMode == "Regen") and "Revival" or "Regen"
+
     local fired = pcall(function()
+        verifyFire:FireServer(healingMode)
+
+        task.wait(0.1)
+
         verifyHit:FireServer(
             targetHumanoid,
             vector.create(0, 0, 0),
@@ -126,7 +138,7 @@ function fireHealingEvent(verifyHit, targetHumanoid)
     end)
 
     if fired then
-        lastHealingEventTime = now
+        lastHealingEventTime = os.clock()
         lastHealingMode = healingMode
         return true
     end
