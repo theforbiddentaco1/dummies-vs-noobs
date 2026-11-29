@@ -107,89 +107,189 @@ DotCorner = Instance.new("UICorner")
 DotCorner.CornerRadius, DotCorner.Parent = THEME.Indicator.CornerRadius, Dot
 
 MainFrame = Instance.new("Frame")
-MainFrame.Name, MainFrame.Size, MainFrame.Position, MainFrame.BackgroundColor3, MainFrame.BorderSizePixel, MainFrame.ClipsDescendants, MainFrame.Parent = "MainFrame", THEME.Window.Size, THEME.Window.Position, COLORS.Background, 0, false, ScreenGui
-
+MainFrame.Name = "MainFrame"
+MainFrame.AnchorPoint = THEME.Window.AnchorPoint or Vector2.new(0.5, 0.5)
+MainFrame.Size = THEME.Window.Size
+MainFrame.Position = THEME.Window.Position
+MainFrame.BackgroundColor3 = COLORS.Background
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = false
+MainFrame.Parent = ScreenGui
+local windowConstraint = Instance.new("UISizeConstraint")
+windowConstraint.MinSize = THEME.Window.MinimumSize or Vector2.new(420, 340)
+windowConstraint.Parent = MainFrame
 applyThemeStyle(MainFrame, "Window")
-MainCorner = Instance.new("UICorner"); MainCorner.CornerRadius, MainCorner.Parent = UDim.new(0, THEME.Window.CornerRadius), MainFrame
-MainStroke = Instance.new("UIStroke"); MainStroke.Color, MainStroke.Thickness, MainStroke.Parent = COLORS.ActiveOutline, THEME.Window.OutlineThickness, MainFrame
+MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, THEME.Window.CornerRadius)
+MainCorner.Parent = MainFrame
+MainStroke = Instance.new("UIStroke")
+MainStroke.Color = COLORS.ActiveOutline
+MainStroke.Thickness = THEME.Window.OutlineThickness
+MainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+MainStroke.Parent = MainFrame
 
-Sidebar = Instance.new("Frame"); Sidebar.Name, Sidebar.Size, Sidebar.Position, Sidebar.BackgroundColor3, Sidebar.BorderSizePixel, Sidebar.Parent = "Sidebar", UDim2.new(0, THEME.Sidebar.Width, 1, 0), UDim2.new(0, 0, 0, 0), COLORS.Sidebar, 0, MainFrame
-applyThemeStyle(Sidebar, "Sidebar")
-SidebarCorner = Instance.new("UICorner"); SidebarCorner.CornerRadius, SidebarCorner.Parent = UDim.new(0, THEME.Sidebar.CornerRadius), Sidebar
+-- Top navigation; tabs sit just above the content panel like the supplied reference.
+TabBar = Instance.new("Frame")
+TabBar.Name = "TabBar"
+TabBar.BackgroundTransparency = 1
+TabBar.Position = UDim2.new(0, THEME.Tabs.Left, 0, THEME.Tabs.Top)
+TabBar.Size = UDim2.new(1, -70, 0, THEME.Tabs.Height)
+TabBar.ZIndex = 3
+TabBar.Parent = MainFrame
 
-SidebarLayout = Instance.new("UIListLayout")
-SidebarLayout.Padding, SidebarLayout.HorizontalAlignment, SidebarLayout.VerticalAlignment, SidebarLayout.SortOrder, SidebarLayout.Parent = UDim.new(0, THEME.Sidebar.ButtonGap), Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top, Enum.SortOrder.LayoutOrder, Sidebar
-
-SidebarPadding = Instance.new("UIPadding")
-SidebarPadding.PaddingTop, SidebarPadding.Parent = UDim.new(0, THEME.Sidebar.TopPadding), Sidebar
+TabLayout = Instance.new("UIListLayout")
+TabLayout.FillDirection = Enum.FillDirection.Horizontal
+TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabLayout.Padding = UDim.new(0, THEME.Tabs.Gap)
+TabLayout.Parent = TabBar
 
 Container = Instance.new("Frame")
-Container.Name, Container.Size, Container.Position, Container.BackgroundTransparency, Container.Parent = "Container", THEME.Content.Size, THEME.Content.Position, 1, MainFrame
+Container.Name = "Container"
+Container.Size = THEME.Content.Size
+Container.Position = THEME.Content.Position
+Container.BackgroundColor3 = COLORS.Background
+Container.BorderSizePixel = 0
+Container.ClipsDescendants = true
+Container.Parent = MainFrame
+applyThemeStyle(Container, "Window")
+ContainerCorner = Instance.new("UICorner")
+ContainerCorner.CornerRadius = UDim.new(0, 5)
+ContainerCorner.Parent = Container
+ContainerStroke = Instance.new("UIStroke")
+ContainerStroke.Color = COLORS.ActiveOutline
+ContainerStroke.Thickness = 1
+ContainerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+ContainerStroke.Parent = Container
 
-tabs, tabFrames, tabButtons = {"mods", "[ + ]", "toggles", "visual"}, {}, {}
+CloseButton = Instance.new("TextButton")
+CloseButton.Name = "CloseButton"
+CloseButton.AnchorPoint = Vector2.new(1, 0)
+CloseButton.Size = THEME.CloseButton.Size
+CloseButton.Position = UDim2.new(1, THEME.CloseButton.Offset.X, 0, THEME.CloseButton.Offset.Y)
+CloseButton.BackgroundColor3 = COLORS.TabButton
+CloseButton.BackgroundTransparency = 0.12
+CloseButton.BorderSizePixel = 0
+CloseButton.Text = "X"
+CloseButton.TextColor3 = COLORS.White
+CloseButton.TextSize = 18
+CloseButton.FontFace = THEME.Typography.BoldFontFace
+CloseButton.ZIndex = 5
+CloseButton.Parent = MainFrame
+applyThemeText(CloseButton)
+CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, THEME.CloseButton.CornerRadius)
+CloseCorner.Parent = CloseButton
+CloseStroke = Instance.new("UIStroke")
+CloseStroke.Color = COLORS.ActiveOutline
+CloseStroke.Thickness = 1
+CloseStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+CloseStroke.Parent = CloseButton
+CloseButton.MouseButton1Click:Connect(function() MainFrame.Visible = false end)
+
+-- Existing feature controls are regrouped into three pages.
+tabs, tabFrames, tabButtons = {"General", "Keybinds", "Fixes"}, {}, {}
 
 function switchTab(tabName)
     for name, frame in pairs(tabFrames) do frame.Visible = (name == tabName) end
     for name, btn in pairs(tabButtons) do
-        if name == tabName then
-            btn.BackgroundColor3 = COLORS.ToggleOn
-            btn.TextColor3 = COLORS.White
-        else
-            btn.BackgroundColor3 = COLORS.TabButton
-            btn.TextColor3 = COLORS.Text
+        local active = (name == tabName)
+        btn.BackgroundColor3 = active and COLORS.Purple or COLORS.TabButton
+        btn.TextColor3 = COLORS.White
+        local stroke = btn:FindFirstChild("TabStroke")
+        if stroke then
+            stroke.Color = active and COLORS.Purple or COLORS.ActiveOutline
+            stroke.Thickness = active and 1.5 or 1
         end
     end
 end
 
 for i, name in ipairs(tabs) do
     local TabBtn = Instance.new("TextButton")
-    TabBtn.Name, TabBtn.Size, TabBtn.BackgroundColor3, TabBtn.BorderSizePixel, TabBtn.Text, TabBtn.TextColor3, TabBtn.FontFace, TabBtn.TextSize, TabBtn.LayoutOrder, TabBtn.Parent = name .. "Tab", THEME.Tabs.Size, COLORS.TabButton, 0, titleCaseLabel(name), COLORS.Text, THEME.Typography.TabFontFace, THEME.Typography.TabTextSize, i, Sidebar
+    TabBtn.Name = name .. "Tab"
+    TabBtn.Size = UDim2.new(0, THEME.Tabs.Width, 1, 0)
+    TabBtn.BackgroundColor3 = COLORS.TabButton
+    TabBtn.BackgroundTransparency = THEME.Transparency.Tab
+    TabBtn.BorderSizePixel = 0
+    TabBtn.Text = name
+    TabBtn.TextColor3 = COLORS.White
+    TabBtn.FontFace = THEME.Typography.TabFontFace
+    TabBtn.TextSize = THEME.Typography.TabTextSize
+    TabBtn.LayoutOrder = i
+    TabBtn.ZIndex = 4
+    TabBtn.Parent = TabBar
     applyThemeText(TabBtn)
-    
-    applyThemeStyle(TabBtn, "Tab")
-    local BtnCorner = Instance.new("UICorner")
-    BtnCorner.CornerRadius, BtnCorner.Parent = UDim.new(0, THEME.Tabs.CornerRadius), TabBtn
-    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, THEME.Tabs.CornerRadius)
+    corner.Parent = TabBtn
+    local stroke = Instance.new("UIStroke")
+    stroke.Name = "TabStroke"
+    stroke.Color = COLORS.ActiveOutline
+    stroke.Thickness = 1
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Parent = TabBtn
+
     local PageFrame = Instance.new("ScrollingFrame")
     PageFrame.Name = name .. "Page"
     PageFrame.Size = UDim2.new(1, 0, 1, 0)
     PageFrame.BackgroundTransparency = 1
+    PageFrame.BorderSizePixel = 0
     PageFrame.ScrollBarThickness = THEME.Pages.ScrollBarThickness
     PageFrame.ScrollBarImageColor3 = COLORS.Accent
     PageFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
     PageFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+    PageFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+    PageFrame.ClipsDescendants = true
     PageFrame.Visible = false
     PageFrame.Parent = Container
-    -- Inset content so each row's UIStroke stays fully inside the scroll viewport.
-    local PagePadding = Instance.new("UIPadding")
-    PagePadding.PaddingLeft = UDim.new(0, 3)
-    PagePadding.PaddingRight = UDim.new(0, 5)
-    PagePadding.PaddingTop = UDim.new(0, 3)
-    PagePadding.PaddingBottom = UDim.new(0, 4)
-    PagePadding.Parent = PageFrame
-    
+    local padding = Instance.new("UIPadding")
+    padding.PaddingLeft = UDim.new(0, 8)
+    padding.PaddingRight = UDim.new(0, 9)
+    padding.PaddingTop = UDim.new(0, 8)
+    padding.PaddingBottom = UDim.new(0, 8)
+    padding.Parent = PageFrame
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, THEME.Pages.ItemGap)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = PageFrame
+
     tabFrames[name], tabButtons[name] = PageFrame, TabBtn
-    
     TabBtn.MouseButton1Click:Connect(function() switchTab(name) end)
-    
-    if i == 1 then 
-        PageFrame.Visible = true 
-        TabBtn.BackgroundColor3 = COLORS.ToggleOn
-        TabBtn.TextColor3 = COLORS.White
-    end
 end
+switchTab("General")
 
-TogglesLayout = Instance.new("UIListLayout")
-TogglesLayout.Padding, TogglesLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), tabFrames["toggles"]
+function createSectionHeader(parentPage, title)
+    local section = Instance.new("Frame")
+    section.Name = title:gsub("%W", "") .. "Section"
+    section.Size = UDim2.new(1, -8, 0, THEME.Sections.Height)
+    section.BackgroundTransparency = 1
+    section.BorderSizePixel = 0
+    section.LayoutOrder = -100
+    section.Parent = parentPage
 
-ModsLayout = Instance.new("UIListLayout")
-ModsLayout.Padding, ModsLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), tabFrames["mods"]
+    local label = Instance.new("TextLabel")
+    label.Name = "SectionTitle"
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.Text = title
+    label.TextColor3 = COLORS.White
+    label.TextSize = THEME.Sections.TextSize
+    label.FontFace = THEME.Typography.SectionFontFace
+    label.TextXAlignment = Enum.TextXAlignment.Center
+    label.Parent = section
+    applyThemeText(label)
 
-PlusLayout = Instance.new("UIListLayout")
-PlusLayout.Padding, PlusLayout.SortOrder, PlusLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), Enum.SortOrder.LayoutOrder, tabFrames["[ + ]"]
-
-VisualLayout = Instance.new("UIListLayout")
-VisualLayout.Padding, VisualLayout.Parent = UDim.new(0, THEME.Pages.ItemGap), tabFrames["visual"]
+    local divider = Instance.new("Frame")
+    divider.Name = "Divider"
+    divider.AnchorPoint = Vector2.new(0, 1)
+    divider.Position = UDim2.new(0, 0, 1, -1)
+    divider.Size = UDim2.new(1, 0, 0, THEME.Sections.DividerThickness)
+    divider.BackgroundColor3 = COLORS.ActiveOutline
+    divider.BackgroundTransparency = 0.15
+    divider.BorderSizePixel = 0
+    divider.Parent = section
+    return section
+end
 
 updateSelfHealUI, destroyVisualizer = nil, nil
 adjustHitboxesAndHead, resizeButterzone = nil, nil
