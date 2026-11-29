@@ -17,7 +17,7 @@ function updateVisuals()
                     highlightColor = Color3.fromRGB(85, 200, 140)
                 elseif name == "Engineer" then
                     shouldBeHighlighted = true
-                    highlightColor = Color3.fromRGB(255, 255, 255)
+                    highlightColor = Color3.fromRGB(170, 255, 255)
                 elseif name == "Confidant" then
                     shouldBeHighlighted = true
                     highlightColor = Color3.fromRGB(255, 255, 200)
