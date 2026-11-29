@@ -21,9 +21,9 @@ function updateVisuals()
                 elseif name == "Confidant" then
                     shouldBeHighlighted = true
                     highlightColor = Color3.fromRGB(255, 255, 200)
-                elseif name == "Jagant" then
+                elseif name == "Sergeant" then
                     shouldBeHighlighted = true
-                    highlightColor = Color3.fromRGB(200, 255, 255)
+                    highlightColor = Color3.fromRGB(255, 170, 255)
                 elseif name == "Tranquilizer" then
                     shouldBeHighlighted = true
                     highlightColor = Color3.fromRGB(255, 120, 0)
@@ -36,7 +36,7 @@ function updateVisuals()
             if MechanicalVisualsEnabled then
                 if name == "Tank" then
                     shouldBeHighlighted = true
-                    highlightColor = Color3.fromRGB(0, 0, 0)
+                    highlightColor = Color3.fromRGB(255, 255, 255)
                 elseif name == "Platform" then
                     shouldBeHighlighted = true
                     highlightColor = Color3.fromRGB(255, 255, 255)
