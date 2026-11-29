@@ -1,6 +1,8 @@
 function createToggleRow(parentPage, name, labelText, initialState, onClickCallback)
     local ToggleRow = Instance.new("TextButton")
-    ToggleRow.Name, ToggleRow.Size, ToggleRow.BackgroundColor3, ToggleRow.BorderSizePixel, ToggleRow.AutoButtonColor, ToggleRow.Text, ToggleRow.Parent = name .. "ToggleRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, false, "", parentPage
+    ToggleRow.Name, ToggleRow.Size, ToggleRow.BackgroundColor3, ToggleRow.BorderSizePixel, ToggleRow.AutoButtonColor, ToggleRow.Text = name .. "ToggleRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, false, ""
+    ToggleRow.LayoutOrder = #parentPage:GetChildren() + 1
+    ToggleRow.Parent = parentPage
 
     applyThemeStyle(ToggleRow, "Row")
     local RowCorner = Instance.new("UICorner")
@@ -40,19 +42,78 @@ function createToggleRow(parentPage, name, labelText, initialState, onClickCallb
     return ToggleRow
 end
 
-createToggleRow(tabFrames["visual"], "RegularVisuals", "regular units", RegularVisualsEnabled, function()
+
+-- Page headings and divider styling mirror the supplied in-game settings panel.
+createSectionHeader(tabFrames["General"], "General")
+createSectionHeader(tabFrames["Fixes"], "Fixes")
+createSectionHeader(tabFrames["Keybinds"], "Keybinds")
+
+local function createKeybindRow(keyName, description, order)
+    local row = Instance.new("Frame")
+    row.Name = keyName .. "KeybindRow"
+    row.Size = THEME.Controls.RowSize
+    row.BackgroundColor3 = COLORS.RowBackground
+    row.BackgroundTransparency = THEME.Transparency.Row
+    row.BorderSizePixel = 0
+    row.LayoutOrder = order
+    row.Parent = tabFrames["Keybinds"]
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, THEME.Controls.RowCornerRadius)
+    corner.Parent = row
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = COLORS.ActiveOutline
+    stroke.Thickness = THEME.Controls.StrokeThickness
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Parent = row
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Position = UDim2.new(0, THEME.Controls.HorizontalPadding, 0, 0)
+    label.Size = UDim2.new(1, -100, 1, 0)
+    label.Text = description
+    label.TextColor3 = COLORS.Text
+    label.TextSize = THEME.Typography.BodyTextSize
+    label.FontFace = THEME.Typography.BodyFontFace
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = row
+    applyThemeText(label)
+    local key = Instance.new("TextLabel")
+    key.BackgroundColor3 = COLORS.TabButton
+    key.BackgroundTransparency = THEME.Transparency.Tab
+    key.BorderSizePixel = 0
+    key.AnchorPoint = Vector2.new(1, 0.5)
+    key.Position = UDim2.new(1, -8, 0.5, 0)
+    key.Size = UDim2.new(0, 58, 0, 25)
+    key.Text = keyName
+    key.TextColor3 = COLORS.Accent
+    key.TextSize = THEME.Typography.ButtonTextSize
+    key.FontFace = THEME.Typography.ButtonFontFace
+    key.Parent = row
+    applyThemeText(key)
+    local keyCorner = Instance.new("UICorner")
+    keyCorner.CornerRadius = UDim.new(0, 4)
+    keyCorner.Parent = key
+end
+
+createKeybindRow("=", "Show / hide menu", 2)
+createKeybindRow("K", "Toggle self heal", 3)
+createKeybindRow("H", "Hold healing action", 4)
+createKeybindRow("J", "Hold secondary action", 5)
+createKeybindRow("P", "Run auto placement", 6)
+createKeybindRow("M", "Run Kaboom", 7)
+
+createToggleRow(tabFrames["General"], "RegularVisuals", "regular units", RegularVisualsEnabled, function()
     RegularVisualsEnabled = not RegularVisualsEnabled
     updateVisuals()
     return RegularVisualsEnabled
 end)
 
-createToggleRow(tabFrames["visual"], "MechanicalVisuals", "mechanical units", MechanicalVisualsEnabled, function()
+createToggleRow(tabFrames["General"], "MechanicalVisuals", "mechanical units", MechanicalVisualsEnabled, function()
     MechanicalVisualsEnabled = not MechanicalVisualsEnabled
     updateVisuals()
     return MechanicalVisualsEnabled
 end)
 
-createToggleRow(tabFrames["visual"], "Hitboxes", "hitboxes", HitboxesEnabled, function() 
+createToggleRow(tabFrames["Fixes"], "Hitboxes", "hitboxes", HitboxesEnabled, function() 
     HitboxesEnabled = not HitboxesEnabled 
     if HitboxesEnabled then
         for _, instance in ipairs(workspace:GetChildren()) do
@@ -78,7 +139,7 @@ createToggleRow(tabFrames["visual"], "Hitboxes", "hitboxes", HitboxesEnabled, fu
 end)
 
 
-createToggleRow(tabFrames["visual"], "AntiBlind", "anti blind", AntiBlindEnabled, function()
+createToggleRow(tabFrames["Fixes"], "AntiBlind", "anti blind", AntiBlindEnabled, function()
     AntiBlindEnabled = not AntiBlindEnabled
 
     if setAntiBlind then
@@ -95,9 +156,9 @@ SelfHealContainer = Instance.new("Frame")
 SelfHealContainer.Name = "SelfHealContainer"
 SelfHealContainer.Size = THEME.Controls.RowSize
 SelfHealContainer.BackgroundTransparency = 1
-SelfHealContainer.Parent = tabFrames["toggles"]
+SelfHealContainer.Parent = tabFrames["General"]
 
-SelfHealRow = createToggleRow(tabFrames["toggles"], "SelfHeal", "self heal", SelfHealEnabled, function() 
+SelfHealRow = createToggleRow(tabFrames["General"], "SelfHeal", "self heal", SelfHealEnabled, function() 
     SelfHealEnabled = not SelfHealEnabled 
     return SelfHealEnabled 
 end)
@@ -133,7 +194,7 @@ SelfHealAllBtn.MouseButton1Click:Connect(function()
     SelfHealAllBtn.TextColor3 = SelfHealAllEnabled and COLORS.Black or COLORS.Text
 end)
 
-createToggleRow(tabFrames["toggles"], "HealBeam", "heal beam", HealBeamEnabled, function() 
+createToggleRow(tabFrames["General"], "HealBeam", "heal beam", HealBeamEnabled, function() 
     HealBeamEnabled = not HealBeamEnabled 
     if not HealBeamEnabled and HealBeamVisual then
         HealBeamVisual:Destroy()
@@ -148,9 +209,9 @@ DeathBeamContainer = Instance.new("Frame")
 DeathBeamContainer.Name = "DeathBeamContainer"
 DeathBeamContainer.Size = THEME.Controls.RowSize
 DeathBeamContainer.BackgroundTransparency = 1
-DeathBeamContainer.Parent = tabFrames["toggles"]
+DeathBeamContainer.Parent = tabFrames["General"]
 
-DeathBeamRow = createToggleRow(tabFrames["toggles"], "DeathBeam", "death beam", DeathBeamEnabled, function()
+DeathBeamRow = createToggleRow(tabFrames["General"], "DeathBeam", "death beam", DeathBeamEnabled, function()
     DeathBeamEnabled = not DeathBeamEnabled
     if not DeathBeamEnabled and BeamVisual then
         BeamVisual:Destroy()
@@ -190,14 +251,14 @@ DeathBeamAllBtn.MouseButton1Click:Connect(function()
     DeathBeamAllBtn.TextColor3 = DeathBeamAllEnabled and COLORS.Black or COLORS.Text
 end)
 
-createToggleRow(tabFrames["toggles"], "AutoQTE", "auto QTE", AutoQTEEnabled, function()
+createToggleRow(tabFrames["General"], "AutoQTE", "auto QTE", AutoQTEEnabled, function()
     AutoQTEEnabled = not AutoQTEEnabled
     return AutoQTEEnabled
 end)
 
-createToggleRow(tabFrames["mods"], "WeaponMod", "weapons [ x ]", WeaponModEnabled, function() WeaponModEnabled = not WeaponModEnabled return WeaponModEnabled end)
+createToggleRow(tabFrames["General"], "WeaponMod", "weapons [ x ]", WeaponModEnabled, function() WeaponModEnabled = not WeaponModEnabled return WeaponModEnabled end)
 
-createToggleRow(tabFrames["mods"], "AutoParry", "auto parry", AutoParryEnabled, function()
+createToggleRow(tabFrames["General"], "AutoParry", "auto parry", AutoParryEnabled, function()
     AutoParryEnabled = not AutoParryEnabled
     if not AutoParryEnabled then
         for enemy, data in pairs(trackedEnemies) do
@@ -223,19 +284,19 @@ createToggleRow(tabFrames["mods"], "AutoParry", "auto parry", AutoParryEnabled, 
     return AutoParryEnabled
 end)
 
-createToggleRow(tabFrames["mods"], "Kaboom", "kaboom", KaboomEnabled, function()
+createToggleRow(tabFrames["General"], "Kaboom", "kaboom", KaboomEnabled, function()
     KaboomEnabled = not KaboomEnabled
     return KaboomEnabled
 end)
 
-createToggleRow(tabFrames["mods"], "AutoPlace", "auto place [ P ]", AutoPlaceEnabled, function()
+createToggleRow(tabFrames["General"], "AutoPlace", "auto place [ P ]", AutoPlaceEnabled, function()
     AutoPlaceEnabled = not AutoPlaceEnabled
     return AutoPlaceEnabled
 end)
 
 
 AuraContainer = Instance.new("Frame")
-AuraContainer.Name, AuraContainer.Size, AuraContainer.BackgroundColor3, AuraContainer.BorderSizePixel, AuraContainer.LayoutOrder, AuraContainer.Parent = "AuraContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 1, tabFrames["[ + ]"]
+AuraContainer.Name, AuraContainer.Size, AuraContainer.BackgroundColor3, AuraContainer.BorderSizePixel, AuraContainer.LayoutOrder, AuraContainer.Parent = "AuraContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 1, tabFrames["General"]
 
 applyThemeStyle(AuraContainer, "Row")
 AuraContainerCorner = Instance.new("UICorner")
@@ -282,7 +343,7 @@ RadiusBtn.MouseButton1Click:Connect(function()
 end)
 
 SliderRow = Instance.new("Frame")
-SliderRow.Name, SliderRow.Size, SliderRow.BackgroundColor3, SliderRow.BorderSizePixel, SliderRow.LayoutOrder, SliderRow.Parent = "RangeSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 2, tabFrames["[ + ]"]
+SliderRow.Name, SliderRow.Size, SliderRow.BackgroundColor3, SliderRow.BorderSizePixel, SliderRow.LayoutOrder, SliderRow.Parent = "RangeSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 2, tabFrames["General"]
 
 SliderRowCorner = Instance.new("UICorner")
 SliderRowCorner.CornerRadius, SliderRowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), SliderRow
@@ -346,7 +407,7 @@ end)
 
 
 AngleSliderRow = Instance.new("Frame")
-AngleSliderRow.Name, AngleSliderRow.Size, AngleSliderRow.BackgroundColor3, AngleSliderRow.BorderSizePixel, AngleSliderRow.LayoutOrder, AngleSliderRow.Parent = "AngleSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 3, tabFrames["[ + ]"]
+AngleSliderRow.Name, AngleSliderRow.Size, AngleSliderRow.BackgroundColor3, AngleSliderRow.BorderSizePixel, AngleSliderRow.LayoutOrder, AngleSliderRow.Parent = "AngleSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 3, tabFrames["General"]
 
 AngleRowCorner = Instance.new("UICorner")
 AngleRowCorner.CornerRadius, AngleRowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), AngleSliderRow
@@ -409,7 +470,7 @@ end)
 
 
 MercyContainer = Instance.new("Frame")
-MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundColor3, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 4, tabFrames["[ + ]"]
+MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundColor3, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 4, tabFrames["General"]
 
 applyThemeStyle(MercyContainer, "Row")
 MercyContainerCorner = Instance.new("UICorner")
@@ -526,6 +587,20 @@ UserInputService.InputChanged:Connect(function(input)
         updateDrag(input)
     end
 end)
+
+-- Normalize each page's direct-child order after all controls have been created.
+-- This keeps section headings first and prevents old per-page LayoutOrder values
+-- from causing rows to overlap or jump around after regrouping.
+for _, pageName in ipairs({"General", "Keybinds", "Fixes"}) do
+    local page = tabFrames[pageName]
+    local order = 0
+    for _, child in ipairs(page:GetChildren()) do
+        if child:IsA("GuiObject") then
+            order = order + 1
+            child.LayoutOrder = order
+        end
+    end
+end
 
 applyThemeText(DeathBeamAllBtn)
 
