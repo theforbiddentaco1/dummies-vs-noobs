@@ -32,8 +32,8 @@ weaponProfiles = {
     ["Sprinter's Streak"] = { Spread = 0.4, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
         
     ["Jetpack"] = { RefillRate = 99999, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 205 },
-    ["Aerorig"] = { AccelerationPerSecond = 7, FuelInSeconds = 999, GrappleMaxDistance = 5000, GrappleProjectileSpeed = 50000, GravityMultiplier = 10, PlayerControlAcceleration = 6.5, SnapoffDistance = 2, VelocityLimit = 170 },
-    ["Terminal Velocity"] = { RefillRate = 99999, JetCooldown = 0.25, SlamCooldown = 0, ThrustSpeed = 275 },
+    ["Aerorig"] = { AccelerationPerSecond = 7, FuelInSeconds = 10000, GrappleMaxDistance = 100000, GrappleProjectileSpeed = 50000, GravityMultiplier = 10, PlayerControlAcceleration = 6.5, SnapoffDistance = 2, VelocityLimit = 170 },
+    ["Terminal Velocity"] = { RefillRate = 99999, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 275 },
     
     ["Shockwave Device"] = { LaserRange = 5500, ChargeTime = 0.01 },
     ["BRACE"] = { WalkspeedDebuff = -0.135 },
@@ -47,22 +47,44 @@ function clearConnections()
     table.clear(activeConnections)
 end
 
-local trackedBolters = {}
+local trackedBolters = setmetatable({}, { __mode = "k" })
+local bolterDescendantConnections = setmetatable({}, { __mode = "k" })
+local detonatorValueConnections = setmetatable({}, { __mode = "k" })
 
-local function applyBolterDetonators(tool)
-    if not tool or not tool:IsA("Tool") or tool.Name ~= "Bolter" then
+local function isDetonatorValue(instance)
+    return instance
+        and (instance:IsA("NumberValue") or instance:IsA("IntValue"))
+        and instance.Name == "Detonators"
+end
+
+local function enforceDetonatorValue(valueObject)
+    if not WeaponModEnabled or not isDetonatorValue(valueObject) then
         return
     end
 
-    trackedBolters[tool] = true
-
-    for _, descendant in ipairs(tool:GetDescendants()) do
-        if descendant.Name == "Detonators"
-            and descendant:IsA("NumberValue")
-            and descendant.Value ~= 2 then
-            descendant.Value = 2
-        end
+    if not valueObject:IsDescendantOf(game) then
+        return
     end
+
+    if valueObject.Value ~= 2 then
+        pcall(function()
+            valueObject.Value = 2
+        end)
+    end
+end
+
+local function watchDetonatorValue(instance)
+    if not isDetonatorValue(instance) then
+        return
+    end
+
+    if not detonatorValueConnections[instance] then
+        detonatorValueConnections[instance] = instance:GetPropertyChangedSignal("Value"):Connect(function()
+            enforceDetonatorValue(instance)
+        end)
+    end
+
+    enforceDetonatorValue(instance)
 end
 
 local function findBolterAncestor(instance)
@@ -79,27 +101,64 @@ local function findBolterAncestor(instance)
     return nil
 end
 
+local function trackBolter(tool)
+    if not tool or not tool:IsA("Tool") or tool.Name ~= "Bolter" then
+        return
+    end
+
+    if trackedBolters[tool] then
+        return
+    end
+
+    trackedBolters[tool] = true
+
+    bolterDescendantConnections[tool] = tool.DescendantAdded:Connect(function(descendant)
+        watchDetonatorValue(descendant)
+    end)
+
+    for _, descendant in ipairs(tool:GetDescendants()) do
+        watchDetonatorValue(descendant)
+    end
+end
+
 for _, instance in ipairs(game:GetDescendants()) do
     if instance:IsA("Tool") and instance.Name == "Bolter" then
-        trackedBolters[instance] = true
+        trackBolter(instance)
     end
 end
 
 game.DescendantAdded:Connect(function(instance)
-    local bolter
-
     if instance:IsA("Tool") and instance.Name == "Bolter" then
-        bolter = instance
-    else
-        bolter = findBolterAncestor(instance)
+        trackBolter(instance)
+        return
     end
 
+    local bolter = findBolterAncestor(instance)
     if bolter then
-        trackedBolters[bolter] = true
+        trackBolter(bolter)
+        watchDetonatorValue(instance)
+    end
+end)
 
-        if WeaponModEnabled and instance.Name == "Detonators"
-            and instance:IsA("NumberValue") then
-            instance.Value = 2
+-- Keep a small safety scan for renamed/replaced values and tools that are moved around.
+task.spawn(function()
+    while true do
+        task.wait(0.1)
+
+        for bolter in pairs(trackedBolters) do
+            if bolter:IsDescendantOf(game) and bolter.Name == "Bolter" then
+                for _, descendant in ipairs(bolter:GetDescendants()) do
+                    watchDetonatorValue(descendant)
+                end
+            else
+                trackedBolters[bolter] = nil
+
+                local connection = bolterDescendantConnections[bolter]
+                if connection then
+                    connection:Disconnect()
+                    bolterDescendantConnections[bolter] = nil
+                end
+            end
         end
     end
 end)
