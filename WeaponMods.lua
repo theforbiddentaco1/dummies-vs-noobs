@@ -32,8 +32,8 @@ weaponProfiles = {
     ["Sprinter's Streak"] = { Spread = 0.4, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
         
     ["Jetpack"] = { RefillRate = 99999, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 205 },
-    ["Aerorig"] = { AccelerationPerSecond = 7, FuelInSeconds = 10000, GrappleMaxDistance = 100000, GrappleProjectileSpeed = 50000, GravityMultiplier = 10, PlayerControlAcceleration = 6.5, SnapoffDistance = 2, VelocityLimit = 170 },
-    ["Terminal Velocity"] = { RefillRate = 99999, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 275 },
+    ["Aerorig"] = { AccelerationPerSecond = 7, FuelInSeconds = 999, GrappleMaxDistance = 5000, GrappleProjectileSpeed = 50000, GravityMultiplier = 10, PlayerControlAcceleration = 6.5, SnapoffDistance = 2, VelocityLimit = 170 },
+    ["Terminal Velocity"] = { RefillRate = 99999, JetCooldown = 0.25, SlamCooldown = 0, ThrustSpeed = 275 },
     
     ["Shockwave Device"] = { LaserRange = 5500, ChargeTime = 0.01 },
     ["BRACE"] = { WalkspeedDebuff = -0.135 },
@@ -46,6 +46,63 @@ function clearConnections()
     end
     table.clear(activeConnections)
 end
+
+local trackedBolters = {}
+
+local function applyBolterDetonators(tool)
+    if not tool or not tool:IsA("Tool") or tool.Name ~= "Bolter" then
+        return
+    end
+
+    trackedBolters[tool] = true
+
+    for _, descendant in ipairs(tool:GetDescendants()) do
+        if descendant.Name == "Detonators"
+            and descendant:IsA("NumberValue")
+            and descendant.Value ~= 2 then
+            descendant.Value = 2
+        end
+    end
+end
+
+local function findBolterAncestor(instance)
+    local current = instance
+
+    while current and current ~= game do
+        if current:IsA("Tool") and current.Name == "Bolter" then
+            return current
+        end
+
+        current = current.Parent
+    end
+
+    return nil
+end
+
+for _, instance in ipairs(game:GetDescendants()) do
+    if instance:IsA("Tool") and instance.Name == "Bolter" then
+        trackedBolters[instance] = true
+    end
+end
+
+game.DescendantAdded:Connect(function(instance)
+    local bolter
+
+    if instance:IsA("Tool") and instance.Name == "Bolter" then
+        bolter = instance
+    else
+        bolter = findBolterAncestor(instance)
+    end
+
+    if bolter then
+        trackedBolters[bolter] = true
+
+        if WeaponModEnabled and instance.Name == "Detonators"
+            and instance:IsA("NumberValue") then
+            instance.Value = 2
+        end
+    end
+end)
 
 function applyWeaponMods(Weapon)
     if not WeaponModEnabled then return end
@@ -76,6 +133,16 @@ task.spawn(function()
         local backpack = LocalPlayer:FindFirstChild("Backpack")
         local character = LocalPlayer.Character
         
+        if WeaponModEnabled then
+            for bolter in pairs(trackedBolters) do
+                if bolter.Parent and bolter.Name == "Bolter" then
+                    applyBolterDetonators(bolter)
+                else
+                    trackedBolters[bolter] = nil
+                end
+            end
+        end
+
         if WeaponModEnabled and backpack then
             for wpn, connection in pairs(activeConnections) do
                 if wpn.Parent ~= backpack and (not character or wpn.Parent ~= character) then
