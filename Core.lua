@@ -21,6 +21,8 @@ CONFIG = {
     MechanicalVisuals = true,
     AntiBlind = true,
     AutoPlace = false,
+    BolterCoins = false,
+    BolterCoinMultiplier = 2,
 }
 
 Players = game:GetService("Players")
@@ -50,6 +52,8 @@ RegularVisualsEnabled = CONFIG.RegularVisuals
 MechanicalVisualsEnabled = CONFIG.MechanicalVisuals
 AntiBlindEnabled = CONFIG.AntiBlind
 AutoPlaceEnabled = CONFIG.AutoPlace
+BolterCoinsEnabled = CONFIG.BolterCoins
+BolterCoinMultiplier = CONFIG.BolterCoinMultiplier
 
 isMercyProcessing = false
 mercyAttributeConnection = nil
