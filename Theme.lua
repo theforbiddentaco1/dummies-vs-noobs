@@ -86,11 +86,11 @@ THEME = {
 
     CloseButton = { Size = UDim2.new(0, 28, 0, 28), Offset = Vector2.new(-7, 7), CornerRadius = 5 },
 
-    Sections = { Height = 28, Gap = 8, DividerThickness = 1, TextSize = 15 },
+    Sections = { Height = 30, Gap = 10, DividerThickness = 1, TextSize = 15 },
 
     Pages = {
         ScrollBarThickness = 4,
-        ItemGap = 7,
+        ItemGap = 9,
     },
 
     Controls = {
