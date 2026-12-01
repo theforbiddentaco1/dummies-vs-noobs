@@ -258,6 +258,99 @@ end)
 
 createToggleRow(tabFrames["General"], "WeaponMod", "weapons [ x ]", WeaponModEnabled, function() WeaponModEnabled = not WeaponModEnabled return WeaponModEnabled end)
 
+createSectionHeader(tabFrames["General"], "Bolter")
+
+BolterCoinsContainer = Instance.new("Frame")
+BolterCoinsContainer.Name = "BolterCoinsContainer"
+BolterCoinsContainer.Size = THEME.Controls.RowSize
+BolterCoinsContainer.BackgroundColor3 = COLORS.RowBackground
+BolterCoinsContainer.BorderSizePixel = 0
+BolterCoinsContainer.Parent = tabFrames["General"]
+applyThemeStyle(BolterCoinsContainer, "Row")
+
+BolterCoinsCorner = Instance.new("UICorner")
+BolterCoinsCorner.CornerRadius = UDim.new(0, THEME.Controls.RowCornerRadius)
+BolterCoinsCorner.Parent = BolterCoinsContainer
+
+BolterCoinsStroke = Instance.new("UIStroke")
+BolterCoinsStroke.Color = COLORS.ActiveOutline
+BolterCoinsStroke.Thickness = THEME.Controls.StrokeThickness
+BolterCoinsStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+BolterCoinsStroke.Parent = BolterCoinsContainer
+
+BolterCoinsPadding = Instance.new("UIPadding")
+BolterCoinsPadding.PaddingLeft = UDim.new(0, THEME.Controls.HorizontalPadding)
+BolterCoinsPadding.PaddingRight = UDim.new(0, THEME.Controls.HorizontalPadding)
+BolterCoinsPadding.Parent = BolterCoinsContainer
+
+BolterCoinsToggle = Instance.new("TextButton")
+BolterCoinsToggle.Name = "BolterCoinsToggle"
+BolterCoinsToggle.Size = UDim2.new(1, -112, 1, 0)
+BolterCoinsToggle.BackgroundTransparency = 1
+BolterCoinsToggle.BorderSizePixel = 0
+BolterCoinsToggle.AutoButtonColor = false
+BolterCoinsToggle.Text = "Coins"
+BolterCoinsToggle.TextColor3 = COLORS.Text
+BolterCoinsToggle.TextSize = THEME.Typography.BodyTextSize
+BolterCoinsToggle.FontFace = THEME.Typography.BodyFontFace
+BolterCoinsToggle.TextXAlignment = Enum.TextXAlignment.Left
+BolterCoinsToggle.Parent = BolterCoinsContainer
+applyThemeText(BolterCoinsToggle)
+
+BolterCoinsStatus = Instance.new("Frame")
+BolterCoinsStatus.Name = "BolterCoinsStatus"
+BolterCoinsStatus.Size = UDim2.new(0, 34, 0, 16)
+BolterCoinsStatus.Position = UDim2.new(1, -105, 0.5, -8)
+BolterCoinsStatus.BackgroundColor3 = BolterCoinsEnabled and COLORS.ToggleOn or COLORS.ToggleOff
+BolterCoinsStatus.BorderSizePixel = 0
+BolterCoinsStatus.Parent = BolterCoinsContainer
+applyThemeStyle(BolterCoinsStatus, BolterCoinsEnabled and "Active" or "Tab")
+
+BolterCoinsStatusCorner = Instance.new("UICorner")
+BolterCoinsStatusCorner.CornerRadius = UDim.new(0, THEME.Controls.StatusCornerRadius)
+BolterCoinsStatusCorner.Parent = BolterCoinsStatus
+
+BolterCoinMultiplierBox = Instance.new("TextBox")
+BolterCoinMultiplierBox.Name = "BolterCoinMultiplierBox"
+BolterCoinMultiplierBox.Size = UDim2.new(0, 52, 0, 24)
+BolterCoinMultiplierBox.Position = UDim2.new(1, -60, 0.5, -12)
+BolterCoinMultiplierBox.BackgroundColor3 = COLORS.TabButton
+BolterCoinMultiplierBox.BorderSizePixel = 0
+BolterCoinMultiplierBox.ClearTextOnFocus = true
+BolterCoinMultiplierBox.Text = "[" .. tostring(BolterCoinMultiplier) .. "]"
+BolterCoinMultiplierBox.TextColor3 = COLORS.Text
+BolterCoinMultiplierBox.TextSize = THEME.Typography.ButtonTextSize
+BolterCoinMultiplierBox.FontFace = THEME.Typography.ButtonFontFace
+BolterCoinMultiplierBox.TextXAlignment = Enum.TextXAlignment.Center
+BolterCoinMultiplierBox.Parent = BolterCoinsContainer
+applyThemeText(BolterCoinMultiplierBox)
+applyThemeStyle(BolterCoinMultiplierBox, "Tab")
+
+BolterCoinMultiplierCorner = Instance.new("UICorner")
+BolterCoinMultiplierCorner.CornerRadius = UDim.new(0, 4)
+BolterCoinMultiplierCorner.Parent = BolterCoinMultiplierBox
+
+BolterCoinMultiplierStroke = Instance.new("UIStroke")
+BolterCoinMultiplierStroke.Color = COLORS.ActiveOutline
+BolterCoinMultiplierStroke.Thickness = 1
+BolterCoinMultiplierStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+BolterCoinMultiplierStroke.Parent = BolterCoinMultiplierBox
+
+BolterCoinsToggle.MouseButton1Click:Connect(function()
+    BolterCoinsEnabled = not BolterCoinsEnabled
+    BolterCoinsStatus.BackgroundColor3 = BolterCoinsEnabled and COLORS.ToggleOn or COLORS.ToggleOff
+    applyThemeStyle(BolterCoinsStatus, BolterCoinsEnabled and "Active" or "Tab")
+end)
+
+BolterCoinMultiplierBox.FocusLost:Connect(function()
+    local enteredValue = BolterCoinMultiplierBox.Text:match("^%s*%[?(%d+)%]?%s*$")
+    local multiplier = tonumber(enteredValue)
+    if multiplier then
+        BolterCoinMultiplier = math.clamp(math.floor(multiplier), 1, 100)
+    end
+    BolterCoinMultiplierBox.Text = "[" .. tostring(BolterCoinMultiplier) .. "]"
+end)
+
 createToggleRow(tabFrames["General"], "AutoParry", "auto parry", AutoParryEnabled, function()
     AutoParryEnabled = not AutoParryEnabled
     if not AutoParryEnabled then
