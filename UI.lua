@@ -44,7 +44,6 @@ end
 
 
 -- Page headings and divider styling mirror the supplied in-game settings panel.
-createSectionHeader(tabFrames["General"], "General")
 createSectionHeader(tabFrames["Fixes"], "Fixes")
 createSectionHeader(tabFrames["Keybinds"], "Keybinds")
 
@@ -100,6 +99,57 @@ createKeybindRow("H", "Hold healing action", 4)
 createKeybindRow("J", "Hold secondary action", 5)
 createKeybindRow("P", "Run auto placement", 6)
 createKeybindRow("M", "Run Kaboom", 7)
+
+local deleteFogButton = Instance.new("TextButton")
+deleteFogButton.Name = "DeleteFogButton"
+deleteFogButton.Size = THEME.Controls.RowSize
+deleteFogButton.BackgroundColor3 = COLORS.RowBackground
+deleteFogButton.BackgroundTransparency = THEME.Transparency.Row
+deleteFogButton.BorderSizePixel = 0
+deleteFogButton.AutoButtonColor = true
+deleteFogButton.Text = "Delete Fog"
+deleteFogButton.TextColor3 = COLORS.Text
+deleteFogButton.TextSize = THEME.Typography.ButtonTextSize
+deleteFogButton.FontFace = THEME.Typography.ButtonFontFace
+deleteFogButton.LayoutOrder = 8
+deleteFogButton.Parent = tabFrames["Keybinds"]
+applyThemeStyle(deleteFogButton, "Row")
+applyThemeText(deleteFogButton)
+
+local deleteFogCorner = Instance.new("UICorner")
+deleteFogCorner.CornerRadius = UDim.new(0, THEME.Controls.RowCornerRadius)
+deleteFogCorner.Parent = deleteFogButton
+
+local deleteFogStroke = Instance.new("UIStroke")
+deleteFogStroke.Color = COLORS.ActiveOutline
+deleteFogStroke.Thickness = THEME.Controls.StrokeThickness
+deleteFogStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+deleteFogStroke.Parent = deleteFogButton
+
+deleteFogButton.MouseButton1Click:Connect(function()
+    local lighting = game:GetService("Lighting")
+
+    for _, child in ipairs(lighting:GetChildren()) do
+        child:Destroy()
+    end
+
+    local lightingFolders = {}
+    for _, descendant in ipairs(workspace:GetDescendants()) do
+        if descendant:IsA("Folder") and descendant.Name == "Lighting" then
+            table.insert(lightingFolders, descendant)
+        end
+    end
+
+    for _, folder in ipairs(lightingFolders) do
+        if folder.Parent then
+            for _, child in ipairs(folder:GetChildren()) do
+                if not (child:IsA("Folder") and child.Name == "Lighting") then
+                    child:Destroy()
+                end
+            end
+        end
+    end
+end)
 
 createToggleRow(tabFrames["General"], "RegularVisuals", "regular units", RegularVisualsEnabled, function()
     RegularVisualsEnabled = not RegularVisualsEnabled
@@ -258,8 +308,6 @@ end)
 
 createToggleRow(tabFrames["General"], "WeaponMod", "weapons [ x ]", WeaponModEnabled, function() WeaponModEnabled = not WeaponModEnabled return WeaponModEnabled end)
 
-createSectionHeader(tabFrames["General"], "Bolter")
-
 BolterCoinsContainer = Instance.new("Frame")
 BolterCoinsContainer.Name = "BolterCoinsContainer"
 BolterCoinsContainer.Size = THEME.Controls.RowSize
@@ -317,7 +365,7 @@ BolterCoinMultiplierBox.Position = UDim2.new(1, -60, 0.5, -12)
 BolterCoinMultiplierBox.BackgroundColor3 = COLORS.TabButton
 BolterCoinMultiplierBox.BorderSizePixel = 0
 BolterCoinMultiplierBox.ClearTextOnFocus = true
-BolterCoinMultiplierBox.Text = "[" .. tostring(BolterCoinMultiplier) .. "]"
+BolterCoinMultiplierBox.Text = tostring(BolterCoinMultiplier)
 BolterCoinMultiplierBox.TextColor3 = COLORS.Text
 BolterCoinMultiplierBox.TextSize = THEME.Typography.ButtonTextSize
 BolterCoinMultiplierBox.FontFace = THEME.Typography.ButtonFontFace
@@ -348,7 +396,7 @@ BolterCoinMultiplierBox.FocusLost:Connect(function()
     if multiplier then
         BolterCoinMultiplier = math.clamp(math.floor(multiplier), 1, 100)
     end
-    BolterCoinMultiplierBox.Text = "[" .. tostring(BolterCoinMultiplier) .. "]"
+    BolterCoinMultiplierBox.Text = tostring(BolterCoinMultiplier)
 end)
 
 createToggleRow(tabFrames["General"], "AutoParry", "auto parry", AutoParryEnabled, function()
@@ -681,19 +729,71 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
--- Normalize each page's direct-child order after all controls have been created.
--- This keeps section headings first and prevents old per-page LayoutOrder values
--- from causing rows to overlap or jump around after regrouping.
-for _, pageName in ipairs({"General", "Keybinds", "Fixes"}) do
-    local page = tabFrames[pageName]
+local generalPage = tabFrames["General"]
+local generalOrder = 0
+
+local function addGeneralSection(title, childNames)
+    local header = createSectionHeader(generalPage, title)
+    generalOrder += 1
+    header.LayoutOrder = generalOrder
+
+    for _, childName in ipairs(childNames) do
+        local child = generalPage:FindFirstChild(childName)
+        if child and child:IsA("GuiObject") then
+            generalOrder += 1
+            child.LayoutOrder = generalOrder
+        end
+    end
+end
+
+addGeneralSection("Visuals", {
+    "RegularVisualsToggleRow",
+    "MechanicalVisualsToggleRow",
+})
+
+addGeneralSection("Healing", {
+    "SelfHealContainer",
+    "HealBeamToggleRow",
+})
+
+addGeneralSection("Combat", {
+    "DeathBeamContainer",
+    "AutoParryToggleRow",
+    "KaboomToggleRow",
+    "AuraContainer",
+    "RangeSliderRow",
+    "AngleSliderRow",
+})
+
+addGeneralSection("Automation", {
+    "AutoQTEToggleRow",
+    "AutoPlaceToggleRow",
+})
+
+addGeneralSection("Weapon Mods", {
+    "WeaponModToggleRow",
+})
+
+addGeneralSection("Bolter", {
+    "BolterCoinsContainer",
+})
+
+addGeneralSection("Player", {
+    "MercyContainer",
+})
+
+local function normalizePage(page)
     local order = 0
     for _, child in ipairs(page:GetChildren()) do
         if child:IsA("GuiObject") then
-            order = order + 1
+            order += 1
             child.LayoutOrder = order
         end
     end
 end
+
+normalizePage(tabFrames["Keybinds"])
+normalizePage(tabFrames["Fixes"])
 
 applyThemeText(DeathBeamAllBtn)
 
