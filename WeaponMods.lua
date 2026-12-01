@@ -192,16 +192,6 @@ task.spawn(function()
         local backpack = LocalPlayer:FindFirstChild("Backpack")
         local character = LocalPlayer.Character
         
-        if WeaponModEnabled then
-            for bolter in pairs(trackedBolters) do
-                if bolter.Parent and bolter.Name == "Bolter" then
-                    applyBolterDetonators(bolter)
-                else
-                    trackedBolters[bolter] = nil
-                end
-            end
-        end
-
         if WeaponModEnabled and backpack then
             for wpn, connection in pairs(activeConnections) do
                 if wpn.Parent ~= backpack and (not character or wpn.Parent ~= character) then
