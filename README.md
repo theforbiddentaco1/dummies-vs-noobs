@@ -1,56 +1,89 @@
-# Roblox script modular split
+# Dummies vs. Noobs modular client scripts
 
-This bundle splits the uploaded `dvn(20261127-095721).lua` into feature files while preserving the existing GUI and its toggle callbacks.
+This repository contains the modular Lua files used by `MainLoader.lua`. The modules are stored together in the repository root; there is no `src/` directory.
 
 ## File layout
 
 ```text
 MainLoader.lua
-src/
-  Core.lua
-  Visuals.lua
-  AntiBlind.lua
-  MercyYourself.lua
-  AutoPlace.lua
-  BeamAndHealing.lua
-  WeaponMods.lua
-  Hitboxes.lua
-  KillAura.lua
-  AutoQTE.lua
-  Kaboom.lua
-  AutoParry.lua
-  UI.lua
+Theme.lua
+Core.lua
+Visuals.lua
+AntiBlind.lua
+MercyYourself.lua
+AutoPlace.lua
+BeamAndHealing.lua
+WeaponMods.lua
+BolterCoins.lua
+Hitboxes.lua
+KillAura.lua
+AutoQTE.lua
+Kaboom.lua
+AutoParry.lua
+UI.lua
+source-map.json
+README.md
 ```
 
 ## Setup
 
-1. Create **one public GitHub repository** for these files (one repo is simpler than one repo per feature).
-2. Upload the `src` folder exactly as shown, preserving every filename.
-3. Open `MainLoader.lua` and replace `YOUR_USERNAME` and `YOUR_REPOSITORY` in `BASE_URL`.
-4. Run `MainLoader.lua` in the same environment you used for the original script.
-5. When changing a feature, edit only its matching file, commit it, and rerun the loader.
+1. Put all `.lua` files in the root of one GitHub repository, keeping the filenames unchanged.
+2. Open `MainLoader.lua` and set `BASE_URL` to the raw-content URL for that repository's root. The URL should end in `/main` (or the branch name you use), not `/src`.
+3. Run `MainLoader.lua` in an environment that supports `loadstring`, `setfenv`, and `game:HttpGet`.
+4. To update the script, commit the changed module(s) and run the loader again.
 
-The URL format used by the loader is:
+The loader downloads each file from `BASE_URL .. "/" .. fileName`. `Theme.lua` is loaded first, `Core.lua` creates the shared settings and GUI, feature modules load next, and `UI.lua` loads last.
 
-`https://raw.githubusercontent.com/USERNAME/REPOSITORY/main/src/FILENAME.lua`
+## Modules
 
-## How the split works
+| File | Responsibility |
+| --- | --- |
+| `Theme.lua` | Shared colors, typography, sizing, and UI styling helpers. |
+| `Core.lua` | Shared services, configuration defaults, GUI containers, and tab setup. |
+| `Visuals.lua` | Regular and mechanical unit visual settings. |
+| `AntiBlind.lua` | Anti-blind behavior. |
+| `MercyYourself.lua` | Mercy-yourself behavior. |
+| `AutoPlace.lua` | Automatic placement behavior. |
+| `BeamAndHealing.lua` | Healing and death-beam behavior. |
+| `WeaponMods.lua` | Weapon profile attributes and ammo handling. |
+| `BolterCoins.lua` | Watches locally owned `Coin` parts and processes removals through the Bolter coin remote. |
+| `Hitboxes.lua` | Hitbox adjustments. |
+| `KillAura.lua` | Kill-aura behavior and controls. |
+| `AutoQTE.lua` | Automatic QTE behavior. |
+| `Kaboom.lua` | Kaboom behavior. |
+| `AutoParry.lua` | Auto-parry and related tracking behavior. |
+| `UI.lua` | Visible controls, keybind handling, and window dragging. |
+| `source-map.json` | Original source line ranges used when the project was split. |
 
-The original script used many top-level `local` variables that were referenced by other distant sections. A plain line-by-line split would break those references. In these files, top-level declarations are placed in one shared environment through `setfenv`; locals inside functions and callbacks remain local. This keeps the original variable names and GUI callbacks working across files.
+## Bolter Coins option
 
-`Core.lua` is loaded first to create services, configuration, state, and the GUI containers. Feature logic loads next. `UI.lua` loads last so the GUI is created after its feature functions are available.
+The **General** page has a **Bolter** section with a `Coins` toggle and a multiplier field displayed as `[2]` by default.
 
-The existing GUI toggles still control the existing `...Enabled` flags. The feature code is loaded once at startup; toggling a feature does not download the file again. This preserves the original behavior rather than rewriting every feature into a separate Start/Stop lifecycle.
+- Turn `Coins` on to enable coin-removal processing.
+- Edit the bracketed number to choose how many times `VerifyCoinHit` is fired for each qualifying coin removal. For example, `[2]` fires twice.
+- The accepted multiplier range is 1–100.
+- A qualifying part is a `BasePart` named `Coin` whose `Owner` attribute matches the local player's `UserId`.
+- The module looks for a `Bolter` tool in the character or Backpack and a `RemoteEvent` named `VerifyCoinHit` beneath that tool.
+- If the remote is temporarily unavailable, the removal is retried every 0.1 seconds for up to 30 attempts.
 
-## Recommended maintenance
+The option is off by default. There is no H-key shutdown for this feature; use the `Coins` GUI toggle to enable or disable it.
 
-- Keep one file per feature. Avoid editing `Core.lua` unless changing shared state or GUI setup.
-- Keep shared variable names stable. A name created at top level in one file is available to the other files through the shared environment.
-- Do not add another top-level variable with an existing name; that would overwrite the shared value.
-- Test one module change at a time in a private experience or an environment you are authorized to test.
+## Shared settings and feature toggles
 
-## Compatibility note
+`Core.lua` defines the shared `CONFIG` defaults and exposes the corresponding `...Enabled` variables to the feature modules. Keep shared variable names stable when changing a module. `UI.lua` loads after the feature modules so controls can call their functions and update those shared values.
+
+The GUI's `General`, `Keybinds`, and `Fixes` pages are built from the settings and controls in `Core.lua` and `UI.lua`. The keybind page lists the currently configured keyboard controls.
+
+## Maintenance notes
+
+- Keep the module filenames and their order in `MainLoader.lua` in sync.
+- Add new shared defaults to `CONFIG` in `Core.lua`; add their GUI controls in `UI.lua`.
+- Put feature-specific logic in its own module where practical.
+- `source-map.json` refers to line ranges from the original monolithic source. Newly added functionality does not have an original-source line range.
+- Test changes only in an experience and environment you are authorized to use.
+
+## Compatibility
 
 Ordinary Roblox client scripts do not provide this `loadstring` + `game:HttpGet` workflow by default. The loader assumes an environment that supports `loadstring`, `setfenv`, and `game:HttpGet`. For a normal Roblox Studio project, use `ModuleScript` objects and `require()` instead.
 
-The module split preserves the original script's behavior; it does not validate the game's remote-event protocol or make client-side changes authoritative on the server.
+Client-side remote calls are still subject to the experience's server-side validation. This modular client does not change server authority or guarantee that a remote request will be accepted.
