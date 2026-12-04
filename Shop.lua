@@ -151,7 +151,7 @@ local MODIFIERS = {
     {"Medical Bow", {{"Recurve", 17}, {"Vitabow", 17}}},
     {"RPG", {{"Shockwave Device", 14}, {"Rocket Stormer", 14}}},
     {"Burst Rifle", {{"Stonewall", 14}, {"Steelforge", 14}}},
-    {"Grenade Launcher", {{"Parabolic Hydra", 14}, {"Intraplanar Device", 14}}},
+    {"Grenade Launcher", {{"Parabolic Hydra", 15}, {"Intraplanar Device", 15}}},
 }
 
 createHeader(shopPage, "Armoury", 1)
