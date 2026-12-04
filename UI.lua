@@ -45,7 +45,7 @@ end
 
 -- Page headings and divider styling mirror the supplied in-game settings panel.
 createSectionHeader(tabFrames["Fixes"], "Fixes")
-createSectionHeader(tabFrames["Keybinds"], "Keybinds")
+createSectionHeader(tabFrames["Utilities"], "Keybinds")
 
 local function createKeybindRow(keyName, description, order)
     local row = Instance.new("Frame")
@@ -55,7 +55,7 @@ local function createKeybindRow(keyName, description, order)
     row.BackgroundTransparency = THEME.Transparency.Row
     row.BorderSizePixel = 0
     row.LayoutOrder = order
-    row.Parent = tabFrames["Keybinds"]
+    row.Parent = tabFrames["Utilities"]
     local corner = Instance.new("UICorner")
     corner.CornerRadius = UDim.new(0, THEME.Controls.RowCornerRadius)
     corner.Parent = row
@@ -111,8 +111,8 @@ deleteFogButton.Text = "Delete Fog"
 deleteFogButton.TextColor3 = COLORS.Text
 deleteFogButton.TextSize = THEME.Typography.ButtonTextSize
 deleteFogButton.FontFace = THEME.Typography.ButtonFontFace
-deleteFogButton.LayoutOrder = 8
-deleteFogButton.Parent = tabFrames["Keybinds"]
+deleteFogButton.LayoutOrder = 1
+deleteFogButton.Parent = tabFrames["Utilities"]
 applyThemeStyle(deleteFogButton, "Row")
 applyThemeText(deleteFogButton)
 
@@ -792,7 +792,7 @@ local function normalizePage(page)
     end
 end
 
-normalizePage(tabFrames["Keybinds"])
+normalizePage(tabFrames["Utilities"])
 normalizePage(tabFrames["Fixes"])
 
 applyThemeText(DeathBeamAllBtn)

@@ -191,7 +191,7 @@ CloseStroke.Parent = CloseButton
 CloseButton.MouseButton1Click:Connect(function() MainFrame.Visible = false end)
 
 -- Existing feature controls are regrouped into three pages.
-tabs, tabFrames, tabButtons = {"General", "Keybinds", "Fixes"}, {}, {}
+tabs, tabFrames, tabButtons = {"General", "Fixes", "Shop", "Utilities"}, {}, {}
 
 function switchTab(tabName)
     for name, frame in pairs(tabFrames) do frame.Visible = (name == tabName) end

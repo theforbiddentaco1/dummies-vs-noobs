@@ -57,6 +57,7 @@ local files = {
     "Kaboom.lua",
     "AutoParry.lua",
     "UI.lua",
+    "Shop.lua",
 }
 
 for _, fileName in ipairs(files) do

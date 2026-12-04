@@ -21,6 +21,7 @@ AutoQTE.lua
 Kaboom.lua
 AutoParry.lua
 UI.lua
+Shop.lua
 source-map.json
 README.md
 ```
@@ -52,7 +53,8 @@ The loader downloads each file from `BASE_URL .. "/" .. fileName`. `Theme.lua` i
 | `AutoQTE.lua` | Automatic QTE behavior. |
 | `Kaboom.lua` | Kaboom behavior. |
 | `AutoParry.lua` | Auto-parry and related tracking behavior. |
-| `UI.lua` | Visible controls, keybind handling, and window dragging. |
+| `UI.lua` | Visible controls, keybind handling, utility controls, and window dragging. |
+| `Shop.lua` | Armoury purchases, modifier purchases, and spawn-kit teleports. |
 | `source-map.json` | Original source line ranges used when the project was split. |
 
 ## Bolter Coins option
@@ -72,7 +74,7 @@ The option is off by default. There is no H-key shutdown for this feature; use t
 
 `Core.lua` defines the shared `CONFIG` defaults and exposes the corresponding `...Enabled` variables to the feature modules. Keep shared variable names stable when changing a module. `UI.lua` loads after the feature modules so controls can call their functions and update those shared values.
 
-The GUI's `General`, `Keybinds`, and `Fixes` pages are built from the settings and controls in `Core.lua` and `UI.lua`. The keybind page lists the currently configured keyboard controls.
+The GUI's `General`, `Fixes`, `Shop`, and `Utilities` pages are built from `Core.lua`, `UI.lua`, and `Shop.lua`. Utilities places Delete Fog first, spawn-kit teleports next, and the keybind reference last. The keybind page lists the currently configured keyboard controls.
 
 ## Maintenance notes
 
