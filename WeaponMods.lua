@@ -31,9 +31,9 @@ weaponProfiles = {
     ["Hallsweeper"] = { Spread = 0.25, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
     ["Sprinter's Streak"] = { Spread = 0.4, Ammo = 5, BulletSpeed = 4250, HasAmmoLoop = true },
         
-    ["Jetpack"] = { RefillRate = 99999, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 205 },
-    ["Aerorig"] = { AccelerationPerSecond = 7, FuelInSeconds = 10000, GrappleMaxDistance = 100000, GrappleProjectileSpeed = 50000, GravityMultiplier = 10, PlayerControlAcceleration = 6.5, SnapoffDistance = 2, VelocityLimit = 170 },
-    ["Terminal Velocity"] = { RefillRate = 99999, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 275 },
+    ["Jetpack"] = { RefillRate = 10000, JetCooldown = 0.3, SlamCooldown = 0, ThrustSpeed = 205 },
+    ["Aerorig"] = { AccelerationPerSecond = 7, FuelInSeconds = 100, GrappleMaxDistance = 5000, GrappleProjectileSpeed = 5000, GravityMultiplier = 10, PlayerControlAcceleration = 6.5, SnapoffDistance = 2, VelocityLimit = 170 },
+    ["Terminal Velocity"] = { RefillRate = 10000, JetCooldown = 0.25, SlamCooldown = 0, ThrustSpeed = 275 },
     
     ["Shockwave Device"] = { LaserRange = 5500, ChargeTime = 0.01 },
     ["BRACE"] = { WalkspeedDebuff = -0.135 },
