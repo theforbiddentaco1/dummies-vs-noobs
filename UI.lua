@@ -613,7 +613,7 @@ end)
 
 
 MercyContainer = Instance.new("Frame")
-MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundColor3, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", THEME.Controls.RowSize, 1, 0, 4, tabFrames["Utilities"]
+MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundTransparency, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", THEME.Controls.RowSize, 1, 0, 4, tabFrames["Utilities"]
 
 applyThemeStyle(MercyContainer, "Row")
 MercyContainer.BackgroundTransparency = 1
