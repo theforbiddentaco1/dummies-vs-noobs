@@ -1,17 +1,14 @@
 function createToggleRow(parentPage, name, labelText, initialState, onClickCallback)
     local ToggleRow = Instance.new("TextButton")
-    ToggleRow.Name, ToggleRow.Size, ToggleRow.BackgroundColor3, ToggleRow.BorderSizePixel, ToggleRow.AutoButtonColor, ToggleRow.Text = name .. "ToggleRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, false, ""
+    ToggleRow.Name, ToggleRow.Size, ToggleRow.BackgroundTransparency, ToggleRow.BorderSizePixel, ToggleRow.AutoButtonColor, ToggleRow.Text = name .. "ToggleRow", THEME.Controls.RowSize, 1, 0, false, ""
     ToggleRow.LayoutOrder = #parentPage:GetChildren() + 1
     ToggleRow.Parent = parentPage
 
     applyThemeStyle(ToggleRow, "Row")
+    ToggleRow.BackgroundTransparency = 1
     local RowCorner = Instance.new("UICorner")
     RowCorner.CornerRadius, RowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), ToggleRow
     
-    local RowStroke = Instance.new("UIStroke")
-    RowStroke.Color, RowStroke.Thickness, RowStroke.Parent = COLORS.ActiveOutline, THEME.Controls.StrokeThickness, ToggleRow
-    RowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-
     local RowPadding = Instance.new("UIPadding")
     RowPadding.PaddingLeft, RowPadding.PaddingRight, RowPadding.Parent = UDim.new(0, THEME.Controls.HorizontalPadding), UDim.new(0, THEME.Controls.HorizontalPadding), ToggleRow
 
@@ -51,8 +48,7 @@ local function createKeybindRow(keyName, description, order)
     local row = Instance.new("Frame")
     row.Name = keyName .. "KeybindRow"
     row.Size = THEME.Controls.RowSize
-    row.BackgroundColor3 = COLORS.RowBackground
-    row.BackgroundTransparency = THEME.Transparency.Row
+    row.BackgroundTransparency = 1
     row.BorderSizePixel = 0
     row.LayoutOrder = order
     row.Parent = tabFrames["Utilities"]
@@ -103,8 +99,7 @@ createKeybindRow("M", "Run Kaboom", 7)
 local deleteFogButton = Instance.new("TextButton")
 deleteFogButton.Name = "DeleteFogButton"
 deleteFogButton.Size = THEME.Controls.RowSize
-deleteFogButton.BackgroundColor3 = COLORS.RowBackground
-deleteFogButton.BackgroundTransparency = THEME.Transparency.Row
+deleteFogButton.BackgroundTransparency = 1
 deleteFogButton.BorderSizePixel = 0
 deleteFogButton.AutoButtonColor = true
 deleteFogButton.Text = "Delete Fog"
@@ -149,6 +144,12 @@ deleteFogButton.MouseButton1Click:Connect(function()
             end
         end
     end
+end)
+
+createSectionHeader(tabFrames["Utilities"], "Automation")
+createToggleRow(tabFrames["Utilities"], "AutoRefill", "auto refill", AutoRefillEnabled, function()
+    AutoRefillEnabled = not AutoRefillEnabled
+    return AutoRefillEnabled
 end)
 
 createToggleRow(tabFrames["General"], "RegularVisuals", "regular units", RegularVisualsEnabled, function()
@@ -311,10 +312,11 @@ createToggleRow(tabFrames["General"], "WeaponMod", "weapons [ x ]", WeaponModEna
 BolterCoinsContainer = Instance.new("Frame")
 BolterCoinsContainer.Name = "BolterCoinsContainer"
 BolterCoinsContainer.Size = THEME.Controls.RowSize
-BolterCoinsContainer.BackgroundColor3 = COLORS.RowBackground
+BolterCoinsContainer.BackgroundTransparency = 1
 BolterCoinsContainer.BorderSizePixel = 0
-BolterCoinsContainer.Parent = tabFrames["General"]
+BolterCoinsContainer.Parent = tabFrames["Utilities"]
 applyThemeStyle(BolterCoinsContainer, "Row")
+BolterCoinsContainer.BackgroundTransparency = 1
 
 BolterCoinsCorner = Instance.new("UICorner")
 BolterCoinsCorner.CornerRadius = UDim.new(0, THEME.Controls.RowCornerRadius)
@@ -437,7 +439,7 @@ end)
 
 
 AuraContainer = Instance.new("Frame")
-AuraContainer.Name, AuraContainer.Size, AuraContainer.BackgroundColor3, AuraContainer.BorderSizePixel, AuraContainer.LayoutOrder, AuraContainer.Parent = "AuraContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 1, tabFrames["General"]
+AuraContainer.Name, AuraContainer.Size, AuraContainer.BackgroundTransparency, AuraContainer.BorderSizePixel, AuraContainer.LayoutOrder, AuraContainer.Parent = "AuraContainer", THEME.Controls.RowSize, 1, 0, 1, tabFrames["General"]
 
 applyThemeStyle(AuraContainer, "Row")
 AuraContainerCorner = Instance.new("UICorner")
@@ -484,7 +486,7 @@ RadiusBtn.MouseButton1Click:Connect(function()
 end)
 
 SliderRow = Instance.new("Frame")
-SliderRow.Name, SliderRow.Size, SliderRow.BackgroundColor3, SliderRow.BorderSizePixel, SliderRow.LayoutOrder, SliderRow.Parent = "RangeSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 2, tabFrames["General"]
+SliderRow.Name, SliderRow.Size, SliderRow.BackgroundTransparency, SliderRow.BorderSizePixel, SliderRow.LayoutOrder, SliderRow.Parent = "RangeSliderRow", THEME.Controls.RowSize, 1, 0, 2, tabFrames["General"]
 
 SliderRowCorner = Instance.new("UICorner")
 SliderRowCorner.CornerRadius, SliderRowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), SliderRow
@@ -548,7 +550,7 @@ end)
 
 
 AngleSliderRow = Instance.new("Frame")
-AngleSliderRow.Name, AngleSliderRow.Size, AngleSliderRow.BackgroundColor3, AngleSliderRow.BorderSizePixel, AngleSliderRow.LayoutOrder, AngleSliderRow.Parent = "AngleSliderRow", THEME.Controls.RowSize, COLORS.RowBackground, 0, 3, tabFrames["General"]
+AngleSliderRow.Name, AngleSliderRow.Size, AngleSliderRow.BackgroundTransparency, AngleSliderRow.BorderSizePixel, AngleSliderRow.LayoutOrder, AngleSliderRow.Parent = "AngleSliderRow", THEME.Controls.RowSize, 1, 0, 3, tabFrames["General"]
 
 AngleRowCorner = Instance.new("UICorner")
 AngleRowCorner.CornerRadius, AngleRowCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), AngleSliderRow
@@ -611,9 +613,10 @@ end)
 
 
 MercyContainer = Instance.new("Frame")
-MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundColor3, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", THEME.Controls.RowSize, COLORS.RowBackground, 0, 4, tabFrames["General"]
+MercyContainer.Name, MercyContainer.Size, MercyContainer.BackgroundColor3, MercyContainer.BorderSizePixel, MercyContainer.LayoutOrder, MercyContainer.Parent = "MercyContainer", THEME.Controls.RowSize, 1, 0, 4, tabFrames["Utilities"]
 
 applyThemeStyle(MercyContainer, "Row")
+MercyContainer.BackgroundTransparency = 1
 MercyContainerCorner = Instance.new("UICorner")
 MercyContainerCorner.CornerRadius, MercyContainerCorner.Parent = UDim.new(0, THEME.Controls.RowCornerRadius), MercyContainer
 MercyContainerStroke = Instance.new("UIStroke")
@@ -626,7 +629,7 @@ MercyPadding = Instance.new("UIPadding")
 MercyPadding.PaddingLeft, MercyPadding.PaddingRight, MercyPadding.Parent = UDim.new(0, THEME.Controls.HorizontalPadding), UDim.new(0, THEME.Controls.HorizontalPadding), MercyRow
 
 MercyLabel = Instance.new("TextLabel")
-MercyLabel.Size, MercyLabel.BackgroundTransparency, MercyLabel.Text, MercyLabel.TextColor3, MercyLabel.FontFace, MercyLabel.TextSize, MercyLabel.TextXAlignment, MercyLabel.Parent = THEME.Controls.LabelSize, 1, "Mercy Yourself", COLORS.Text, THEME.Typography.BodyFontFace, THEME.Typography.BodyTextSize, Enum.TextXAlignment.Left, MercyRow
+MercyLabel.Size, MercyLabel.BackgroundTransparency, MercyLabel.Text, MercyLabel.TextColor3, MercyLabel.FontFace, MercyLabel.TextSize, MercyLabel.TextXAlignment, MercyLabel.Parent = THEME.Controls.LabelSize, 1, "Auto Mercy Kill", COLORS.Text, THEME.Typography.BodyFontFace, THEME.Typography.BodyTextSize, Enum.TextXAlignment.Left, MercyRow
 
 MercyStatusBox = Instance.new("Frame")
 MercyStatusBox.Size, MercyStatusBox.Position, MercyStatusBox.BackgroundColor3, MercyStatusBox.BorderSizePixel, MercyStatusBox.Parent = THEME.Controls.StatusSize, THEME.Controls.StatusPosition, (MercyYourselfEnabled and COLORS.ToggleOn or COLORS.ToggleOff), 0, MercyRow
@@ -772,14 +775,6 @@ addGeneralSection("Automation", {
 
 addGeneralSection("Weapon Mods", {
     "WeaponModToggleRow",
-})
-
-addGeneralSection("Bolter", {
-    "BolterCoinsContainer",
-})
-
-addGeneralSection("Player", {
-    "MercyContainer",
 })
 
 local function normalizePage(page)

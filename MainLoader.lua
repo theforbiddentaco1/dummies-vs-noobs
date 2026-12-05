@@ -51,6 +51,7 @@ local files = {
     "BeamAndHealing.lua",
     "WeaponMods.lua",
     "BolterCoins.lua",
+    "AutoRefill.lua",
     "Hitboxes.lua",
     "KillAura.lua",
     "AutoQTE.lua",

@@ -13,6 +13,26 @@ if not shopPage or not utilitiesPage then
     return
 end
 
+local searchBox = Instance.new("TextBox")
+searchBox.Name = "ShopSearch"
+searchBox.Size = UDim2.new(1, -8, 0, 30)
+searchBox.BackgroundColor3 = COLORS.TabButton
+searchBox.BackgroundTransparency = 0.15
+searchBox.BorderSizePixel = 0
+searchBox.ClearTextOnFocus = false
+searchBox.PlaceholderText = "search items and upgrades..."
+searchBox.Text = ""
+searchBox.TextColor3 = COLORS.Text
+searchBox.PlaceholderColor3 = COLORS.Text
+searchBox.TextSize = THEME.Typography.BodyTextSize
+searchBox.FontFace = THEME.Typography.BodyFontFace
+searchBox.LayoutOrder = 0
+searchBox.Parent = shopPage
+applyThemeText(searchBox)
+local searchCorner = Instance.new("UICorner")
+searchCorner.CornerRadius = UDim.new(0, 4)
+searchCorner.Parent = searchBox
+
 local function notify(title, message)
     pcall(function()
         StarterGui:SetCore("SendNotification", {
@@ -59,22 +79,16 @@ local function createActionRow(parent, labelText, buttonText, order, callback)
     local row = Instance.new("Frame")
     row.Name = labelText:gsub("%W", "") .. "Row"
     row.Size = THEME.Controls.RowSize
-    row.BackgroundColor3 = COLORS.RowBackground
-    row.BackgroundTransparency = THEME.Transparency.Row
+    row.BackgroundTransparency = 1
     row.BorderSizePixel = 0
     row.LayoutOrder = order
     row.Parent = parent
     applyThemeStyle(row, "Row")
+    row.BackgroundTransparency = 1
 
     local corner = Instance.new("UICorner")
     corner.CornerRadius = UDim.new(0, THEME.Controls.RowCornerRadius)
     corner.Parent = row
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = COLORS.ActiveOutline
-    stroke.Thickness = THEME.Controls.StrokeThickness
-    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Parent = row
 
     local label = Instance.new("TextLabel")
     label.BackgroundTransparency = 1
@@ -152,24 +166,27 @@ local MODIFIERS = {
     {"RPG", {{"Shockwave Device", 14}, {"Rocket Stormer", 14}}},
     {"Burst Rifle", {{"Stonewall", 14}, {"Steelforge", 14}}},
     {"Grenade Launcher", {{"Parabolic Hydra", 15}, {"Intraplanar Device", 15}}},
+    {"Akimbo", {{"Gunslingers", 15}, {"Voltaic Impact", 15}}},
 }
 
 createHeader(shopPage, "Armoury", 1)
 
 local order = 2
+local shopSearchEntries = {}
 for _, category in ipairs({"Good", "Misc"}) do
     local categoryHeader = createHeader(shopPage, category, order)
     order += 1
 
     for _, item in ipairs(ITEMS[category]) do
-        local _, button = createActionRow(
+        local itemRow, button = createActionRow(
             shopPage,
-            string.format("%s - costs %dr", item.Name, item.Price),
+            string.format("%s - $%d", item.Name, item.Price),
             "buy",
             order,
             function() end
         )
         order += 1
+        table.insert(shopSearchEntries, {row = itemRow, key = item.Name})
         local confirmed = false
         local resetId = 0
         button.MouseButton1Click:Connect(function()
@@ -213,18 +230,20 @@ createHeader(shopPage, "Modifiers", order)
 order += 1
 
 for _, section in ipairs(MODIFIERS) do
-    createHeader(shopPage, section[1], order)
+    local modifierHeader = createHeader(shopPage, section[1], order)
     order += 1
+    table.insert(shopSearchEntries, {row = modifierHeader, key = section[1]})
 
     for _, upgrade in ipairs(section[2]) do
-        local _, button = createActionRow(
+        local upgradeRow, button = createActionRow(
             shopPage,
-            string.format("%s - %dr", upgrade[1], upgrade[2]),
+            string.format("%s - $%d", upgrade[1], upgrade[2]),
             "buy",
             order,
             function() end
         )
         order += 1
+        table.insert(shopSearchEntries, {row = upgradeRow, key = section[1] .. " " .. upgrade[1]})
 
         local confirmed = false
         local resetId = 0
@@ -264,6 +283,14 @@ for _, section in ipairs(MODIFIERS) do
         end)
     end
 end
+
+local function applyShopSearch()
+    local query = string.lower((searchBox.Text or ""):match("^%s*(.-)%s*$"))
+    for _, entry in ipairs(shopSearchEntries) do
+        entry.row.Visible = query == "" or string.find(string.lower(entry.key), query, 1, true) ~= nil
+    end
+end
+searchBox:GetPropertyChangedSignal("Text"):Connect(applyShopSearch)
 
 -- Spawn-kit teleports from the supplied shop GUI, moved into the main menu's Utilities page.
 local KITS = {"Assault", "Medic", "Recon", "Scout", "Specialist", "Engineer"}
@@ -363,4 +390,27 @@ end)
 for _, row in ipairs(keybindRows) do
     row.LayoutOrder = utilityOrder
     utilityOrder += 1
+end
+
+
+-- Keep the Utilities page in a predictable order after all modules have added controls.
+local function setUtilityOrder(name, value)
+    local object = utilitiesPage:FindFirstChild(name)
+    if object then
+        object.LayoutOrder = value
+    end
+end
+
+setUtilityOrder("DeleteFogButton", 1)
+setUtilityOrder("AutomationSection", 2)
+setUtilityOrder("AutoRefillToggleRow", 3)
+setUtilityOrder("BolterCoinsContainer", 4)
+setUtilityOrder("MercyContainer", 5)
+setUtilityOrder("SpawnKitTeleportsHeader", 6)
+for index, kitName in ipairs(KITS) do
+    setUtilityOrder(kitName:gsub("%W", "") .. "Row", 6 + index)
+end
+setUtilityOrder("KeybindsSection", 13)
+for index, row in ipairs(keybindRows) do
+    row.LayoutOrder = 13 + index
 end
