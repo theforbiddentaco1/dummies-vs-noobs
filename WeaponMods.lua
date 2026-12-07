@@ -163,6 +163,106 @@ task.spawn(function()
     end
 end)
 
+--// Tablet Artillery radial UI
+--// Each Tablet is processed once. If its UI initializes late, wait for it
+--// rather than repeatedly cloning the entry on the polling loop.
+
+local processedTablets = setmetatable({}, { __mode = "k" })
+
+local function isOwnedTablet(tool)
+    if not tool or not tool:IsA("Tool") or tool.Name ~= "Tablet" then
+        return false
+    end
+
+    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+        or LocalPlayer:FindFirstChild("Backpack")
+    local character = LocalPlayer.Character
+
+    return tool.Parent == backpack or (character and tool.Parent == character)
+end
+
+local function waitForChildWhileOwned(parent, childName, tool)
+    while tool:IsDescendantOf(game) and isOwnedTablet(tool) do
+        local child = parent:FindFirstChild(childName)
+        if child then
+            return child
+        end
+        parent:WaitForChild(childName, 1)
+    end
+
+    return nil
+end
+
+local function setupTabletArtillery(tool)
+    if not isOwnedTablet(tool) or processedTablets[tool] then
+        return
+    end
+
+    -- Mark before yielding so multiple events cannot start duplicate workers.
+    processedTablets[tool] = true
+
+    task.spawn(function()
+        local toolClient = waitForChildWhileOwned(tool, "ToolClient", tool)
+        if not toolClient then return end
+
+        local gui = waitForChildWhileOwned(toolClient, "GUI", tool)
+        if not gui then return end
+
+        local radialUI = waitForChildWhileOwned(gui, "RadialUI", tool)
+        if not radialUI then return end
+
+        local bulletStormer = waitForChildWhileOwned(radialUI, "Bullet Stormer", tool)
+        if not bulletStormer then return end
+
+        -- Avoid replacing an Artillery entry that already exists.
+        if radialUI:FindFirstChild("Artillery") then
+            return
+        end
+
+        local artillery = bulletStormer:Clone()
+        artillery.Name = "Artillery"
+
+        -- Match the supplied Position values: X.Scale = 1.25.
+        local position = artillery.Position
+        artillery.Position = UDim2.new(
+            1.25,
+            position.X.Offset,
+            position.Y.Scale,
+            position.Y.Offset
+        )
+
+        artillery.Parent = radialUI
+    end)
+end
+
+local function watchTabletContainer(container)
+    if not container then return end
+
+    for _, child in ipairs(container:GetChildren()) do
+        if child:IsA("Tool") and child.Name == "Tablet" then
+            setupTabletArtillery(child)
+        end
+    end
+
+    container.ChildAdded:Connect(function(child)
+        if child:IsA("Tool") and child.Name == "Tablet" then
+            setupTabletArtillery(child)
+        end
+    end)
+end
+
+-- Watch the current Backpack and Character, plus future character spawns.
+local backpack = LocalPlayer:WaitForChild("Backpack")
+watchTabletContainer(backpack)
+
+if LocalPlayer.Character then
+    watchTabletContainer(LocalPlayer.Character)
+end
+
+LocalPlayer.CharacterAdded:Connect(function(character)
+    watchTabletContainer(character)
+end)
+
 function applyWeaponMods(Weapon)
     if not WeaponModEnabled then return end
     if activeConnections[Weapon] then return end
