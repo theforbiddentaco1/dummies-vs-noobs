@@ -222,6 +222,17 @@ local function setupTabletArtillery(tool)
         local artillery = bulletStormer:Clone()
         artillery.Name = "Artillery"
 
+        -- Set the Artillery icon without changing the original Bullet Stormer.
+        local artilleryImage = "rbxassetid://12423802089"
+        if artillery:IsA("ImageLabel") or artillery:IsA("ImageButton") then
+            artillery.Image = artilleryImage
+        end
+        for _, descendant in ipairs(artillery:GetDescendants()) do
+            if descendant:IsA("ImageLabel") or descendant:IsA("ImageButton") then
+                descendant.Image = artilleryImage
+            end
+        end
+
         -- Match the supplied Position values: X.Scale = 1.25.
         local position = artillery.Position
         artillery.Position = UDim2.new(
