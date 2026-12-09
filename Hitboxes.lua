@@ -102,7 +102,7 @@ adjustHitboxesAndHead = function(instance)
                     descendant.CanQuery = false
                 end
 
-                if descendant:IsA("BasePart") and (descendant.Name == "Head" or descendant.Name == "Hitbox") then
+                if descendant:IsA("BasePart") and (descendant.Name == "kneeguard2s" or descendant.Name == "Hitbox") then
                     descendant.Name = "4xDamageHeadshot"
                 end
             end
