@@ -61,7 +61,7 @@ adjustHitboxesAndHead = function(instance)
                             end
                         end
                     elseif descendant.Name == "Hitbox" then
-                        if descendant.Parent and descendant.Parent.Name ~= "APU" then
+                        if descendant.Parent and descendant.Parent.Name ~= "APU" and descendant.Parent.Name ~= "Shield" then
                             if isLandmine then
                                 descendant.Size = Vector3.new(1, 1, 1)
                                 descendant.Transparency = 0.8
@@ -83,6 +83,10 @@ adjustHitboxesAndHead = function(instance)
                 
                 if descendant:IsA("BasePart") and descendant.Name == "Shield" and instance.Name == "Shielder" then
                     descendant.CanQuery = false
+                end
+
+                if descendant:IsA("BasePart") and (descendant.Name == "Head" or descendant.Name == "Hitbox") then
+                    descendant.Name = "4xDamageHeadshot"
                 end
             end
         end

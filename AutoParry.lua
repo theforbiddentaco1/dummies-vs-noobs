@@ -774,8 +774,8 @@ function isAresAttackValid(enemy, state, maxDistance, coneAngle, distanceOnly)
         return true
     end
 
-    local playerHead = character:FindFirstChild("Head")
-    local enemyHead = enemy and enemy:FindFirstChild("Head")
+    local playerHead = (character:FindFirstChild("Head") or character:FindFirstChild("4xDamageHeadshot"))
+    local enemyHead = enemy and (enemy:FindFirstChild("Head") or enemy:FindFirstChild("4xDamageHeadshot"))
     if not playerHead or not playerHead:IsA("BasePart")
         or not enemyHead or not enemyHead:IsA("BasePart") then
         return false
@@ -970,7 +970,7 @@ function registerEnemy(enemy)
         humanoid = nil,
         animator = nil,
         root = nil,
-        headPart = enemy:FindFirstChild("Head") or enemy.PrimaryPart,
+        headPart = enemy:FindFirstChild("Head") or enemy:FindFirstChild("4xDamageHeadshot") or enemy.PrimaryPart,
         raycastParams = RaycastParams.new(),
         gunnerRaycastParams = RaycastParams.new(),
         aresRaycastParams = RaycastParams.new()
@@ -1013,9 +1013,9 @@ function registerEnemy(enemy)
                 table.insert(state.chargeupSounds, descendant)
             end
         end
-        if descendant.Name == "Head" or descendant.Name == "HumanoidRootPart"
+        if (descendant.Name == "Head" or descendant.Name == "4xDamageHeadshot") or descendant.Name == "HumanoidRootPart"
             or descendant.Name == "Detonation" or descendant:IsA("Humanoid") or descendant:IsA("Animator") then
-            if descendant.Name == "Head" then state.headPart = descendant end
+            if descendant.Name == "Head" or descendant.Name == "4xDamageHeadshot" then state.headPart = descendant end
             refreshEnemyCache(enemy, state)
             if descendant:IsA("Animator") then
                 if state.animConn then state.animConn:Disconnect() state.animConn = nil end
@@ -1054,14 +1054,14 @@ function registerEnemy(enemy)
             or descendant == state.detonationSound then
             refreshEnemyCache(enemy, state)
             if descendant == state.headPart then
-                state.headPart = enemy:FindFirstChild("Head") or enemy.PrimaryPart
+                state.headPart = enemy:FindFirstChild("Head") or enemy:FindFirstChild("4xDamageHeadshot") or enemy.PrimaryPart
             end
         end
     end))
 
     table.insert(connections, enemy:GetPropertyChangedSignal("PrimaryPart"):Connect(function()
         refreshEnemyCache(enemy, state)
-        state.headPart = enemy:FindFirstChild("Head") or enemy.PrimaryPart
+        state.headPart = enemy:FindFirstChild("Head") or enemy:FindFirstChild("4xDamageHeadshot") or enemy.PrimaryPart
     end))
 end
 
@@ -1235,7 +1235,7 @@ function unregisterWorkspaceObject(instance)
 end
 
 function checkLineOfSight(character, tankXAxis, raycastParams)
-    local head = character and character:FindFirstChild("Head")
+    local head = character and (character:FindFirstChild("Head") or character:FindFirstChild("4xDamageHeadshot"))
     if not head then return false end
 
     local rayDirection = tankXAxis.Position - head.Position
@@ -1484,7 +1484,7 @@ RunService.Heartbeat:Connect(function(dt)
 
     if enemyCharacter ~= character then
         enemyCharacter = character
-        enemyCharacterHead = character:FindFirstChild("Head")
+        enemyCharacterHead = (character:FindFirstChild("Head") or character:FindFirstChild("4xDamageHeadshot"))
         tankFilterDirty = true
         for enemy, state in pairs(trackedEnemies) do
             if state.raycastParams then
@@ -1665,7 +1665,7 @@ RunService.Heartbeat:Connect(function(dt)
                                 -- The vector preserves vertical displacement, so the cone is fully 3D.
                                 local playerHead = enemyCharacterHead
                                 if not playerHead or not playerHead.Parent then
-                                    playerHead = character:FindFirstChild("Head")
+                                    playerHead = (character:FindFirstChild("Head") or character:FindFirstChild("4xDamageHeadshot"))
                                     enemyCharacterHead = playerHead
                                 end
 

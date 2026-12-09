@@ -13,7 +13,7 @@ function runKaboom()
                 if enemyParent:FindFirstChildOfClass("Humanoid") and Players:GetPlayerFromCharacter(enemyParent) then
                 else
                     local targetPart = nil
-                    local partNames = { "HumanoidRootPart", "Hitbox", "GunBase1", "GunBase2", "GunBase3", "GunBase4", "Base", "Head" }
+                    local partNames = { "HumanoidRootPart", "Hitbox", "4xDamageHeadshot", "GunBase1", "GunBase2", "GunBase3", "GunBase4", "Base", "Head" }
     
                     for _, partName in ipairs(partNames) do
                         if enemyParent:FindFirstChild(partName) then
