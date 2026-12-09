@@ -41,15 +41,16 @@ adjustHitboxesAndHead = function(instance)
 
         local targetFilterStorage = workspace:FindFirstChild("MouseTargetFilterStorage")
 
-        if instance:IsA("Model") and instance:FindFirstChildOfClass("Humanoid") then
+        if instance:FindFirstChildOfClass("Humanoid") then
             local isLandmine = (instance.Name == "Landmine")
 
             for _, descendant in ipairs(instance:GetDescendants()) do
-                if descendant:IsA("Part") then
+                if descendant:IsA("BasePart") then
                     if descendant.Name == "Head" then
-                        if targetFilterStorage and (descendant == targetFilterStorage or descendant:IsDescendantOf(targetFilterStorage) or instance:IsDescendantOf(targetFilterStorage)) then
+                        if targetFilterStorage and (descendant:IsDescendantOf(targetFilterStorage) or instance:IsDescendantOf(targetFilterStorage)) then
                             descendant.Size = Vector3.new(2, 1, 1)
                             descendant.CanCollide = false
+                            descendant.Transparency = 0.91
                         else
                             local parent = descendant.Parent
                             if parent ~= LocalPlayer.Character and parent and parent.Name ~= "APU" then
@@ -65,6 +66,7 @@ adjustHitboxesAndHead = function(instance)
                                 end
                             end
                         end
+
                     elseif descendant.Name == "Hitbox" then
                         if descendant.Parent and descendant.Parent.Name ~= "APU" and descendant.Parent.Name ~= "Shield" then
                             if isLandmine then
@@ -79,9 +81,19 @@ adjustHitboxesAndHead = function(instance)
                                 descendant.CanCollide = false
                             end
                         end
+
                     elseif descendant.Name:match("^GunBase%d$") then
                         descendant.Size = Vector3.new(9, 9, 9)
                         descendant.Transparency = 0.5
+                        descendant.CanCollide = false
+                    end
+
+                    -- Keep renamed and previously renamed hitbox parts transparent and collisionless.
+                    if descendant.Name == "Head"
+                        or descendant.Name == "Hitbox"
+                        or descendant.Name == "4xDamageHeadshot" then
+
+                        descendant.Transparency = math.max(descendant.Transparency, 0.75)
                         descendant.CanCollide = false
                     end
                 end
