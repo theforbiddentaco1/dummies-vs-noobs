@@ -2,7 +2,7 @@ resizeButterzone = function(character)
     local function apply()
         if not HitboxesEnabled or not character or not character.Parent then return end
         if character.Name == "Hermes" or character:IsDescendantOf(workspace:FindFirstChild("Hermes") or character) then return end
-        
+
         local butterzone = character:FindFirstChild("Butterzone")
         if butterzone and butterzone:IsA("BasePart") then
             butterzone.Size, butterzone.Shape, butterzone.Transparency, butterzone.CanCollide = Vector3.new(9, 10.5, 9), Enum.PartType.Block, 0.95, false
@@ -17,7 +17,7 @@ function monitorTools()
         task.wait(0.2)
         if HitboxesEnabled and LocalPlayer.Character then
             local equippedTool = LocalPlayer.Character:FindFirstChildOfClass("Tool")
-            
+
             if equippedTool and table.find(HEAL_TOOLS, equippedTool.Name) then
                 for _, player in pairs(Players:GetPlayers()) do
                     if player ~= LocalPlayer and player.Character then 
@@ -32,13 +32,18 @@ end
 adjustHitboxesAndHead = function(instance)
     local function apply()
         if not HitboxesEnabled or not instance or not instance.Parent then return end
+
+        -- Never resize or rename any player's character parts.
+        if not instance:IsA("Model") then return end
+        if Players:GetPlayerFromCharacter(instance) then return end
+
         if instance.Name == "Hermes" or instance:IsDescendantOf(workspace:FindFirstChild("Hermes") or instance) then return end
-        
+
         local targetFilterStorage = workspace:FindFirstChild("MouseTargetFilterStorage")
 
         if instance:IsA("Model") and instance:FindFirstChildOfClass("Humanoid") then
             local isLandmine = (instance.Name == "Landmine")
-            
+
             for _, descendant in ipairs(instance:GetDescendants()) do
                 if descendant:IsA("Part") then
                     if descendant.Name == "Head" then
@@ -80,7 +85,7 @@ adjustHitboxesAndHead = function(instance)
                         descendant.CanCollide = false
                     end
                 end
-                
+
                 if descendant:IsA("BasePart") and descendant.Name == "Shield" and instance.Name == "Shielder" then
                     descendant.CanQuery = false
                 end
@@ -139,6 +144,7 @@ task.spawn(function()
         task.wait(3)
     end
 end)
+
 function monitorOtherPlayers()
     Players.PlayerAdded:Connect(function(player)
         player.CharacterAdded:Connect(function(character) resizeButterzone(character) end)
