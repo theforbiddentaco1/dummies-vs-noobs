@@ -1,3 +1,4 @@
+
 resizeButterzone = function(character)
     local function apply()
         if not HitboxesEnabled or not character or not character.Parent then return end
@@ -34,18 +35,29 @@ adjustHitboxesAndHead = function(instance)
     local function apply()
         if not HitboxesEnabled or not instance or not instance.Parent then return end
 
-        -- Never resize or rename any player's character parts.
         if not instance:IsA("Model") then return end
         if Players:GetPlayerFromCharacter(instance) then return end
 
-        if instance.Name == "Hermes" or instance:IsDescendantOf(workspace:FindFirstChild("Hermes") or instance) then return end
-
         local targetFilterStorage = workspace:FindFirstChild("MouseTargetFilterStorage")
+
+        -- Completely exclude models inside MouseTargetFilterStorage.
+        if targetFilterStorage and (instance == targetFilterStorage or instance:IsDescendantOf(targetFilterStorage)) then
+            return
+        end
+
+        if instance.Name == "Hermes" or instance:IsDescendantOf(workspace:FindFirstChild("Hermes") or instance) then return end
 
         if instance:FindFirstChildOfClass("Humanoid") then
             local isLandmine = (instance.Name == "Landmine")
 
             for _, descendant in ipairs(instance:GetDescendants()) do
+
+                -- Also exclude individual descendants inside storage,
+                -- even if their containing Model is outside storage.
+                if targetFilterStorage and descendant:IsDescendantOf(targetFilterStorage) then
+                    continue
+                end
+
                 if descendant:IsA("BasePart") then
 
                     -- Create a separate welded headshot hitbox.
@@ -56,7 +68,6 @@ adjustHitboxesAndHead = function(instance)
                         if parentModel then
                             local existingHitbox
 
-                            -- Check whether this Head already has its own hitbox.
                             for _, child in ipairs(parentModel:GetChildren()) do
                                 if child:IsA("BasePart") and child.Name == "4xDamageHeadshot" then
                                     local existingWeld = child:FindFirstChildOfClass("Weld")
@@ -111,8 +122,6 @@ adjustHitboxesAndHead = function(instance)
                         descendant.CanCollide = false
                     end
 
-                    -- Keep hitbox parts transparent and collisionless.
-                    -- Original Head is no longer modified.
                     if descendant.Name == "Hitbox"
                         or descendant.Name == "4xDamageHeadshot" then
 
@@ -142,24 +151,8 @@ workspace.ChildAdded:Connect(function(instance)
     end
 end)
 
-function setupStorageListener()
-    local storage = workspace:FindFirstChild("MouseTargetFilterStorage")
-    if storage then
-        storage.ChildAdded:Connect(function(instance)
-            if instance:IsA("Model") then
-                adjustHitboxesAndHead(instance)
-            end
-        end)
-    end
-end
-
-setupStorageListener()
-
-workspace.ChildAdded:Connect(function(child)
-    if child.Name == "MouseTargetFilterStorage" then
-        setupStorageListener()
-    end
-end)
+-- No MouseTargetFilterStorage listener is needed.
+-- Storage contents are intentionally excluded.
 
 task.spawn(function()
     while true do
@@ -167,15 +160,6 @@ task.spawn(function()
             for _, instance in ipairs(workspace:GetChildren()) do
                 if instance:IsA("Model") then
                     task.spawn(adjustHitboxesAndHead, instance)
-                end
-            end
-
-            local storage = workspace:FindFirstChild("MouseTargetFilterStorage")
-            if storage then
-                for _, instance in ipairs(storage:GetChildren()) do
-                    if instance:IsA("Model") then
-                        task.spawn(adjustHitboxesAndHead, instance)
-                    end
                 end
             end
         end
