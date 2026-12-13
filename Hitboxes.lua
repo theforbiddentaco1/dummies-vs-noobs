@@ -8,6 +8,7 @@ resizeButterzone = function(character)
             butterzone.Size, butterzone.Shape, butterzone.Transparency, butterzone.CanCollide = Vector3.new(9, 10.5, 9), Enum.PartType.Block, 0.95, false
         end
     end
+
     task.wait(0.05)
     apply()
 end
@@ -20,8 +21,8 @@ function monitorTools()
 
             if equippedTool and table.find(HEAL_TOOLS, equippedTool.Name) then
                 for _, player in pairs(Players:GetPlayers()) do
-                    if player ~= LocalPlayer and player.Character then 
-                        task.spawn(resizeButterzone, player.Character) 
+                    if player ~= LocalPlayer and player.Character then
+                        task.spawn(resizeButterzone, player.Character)
                     end
                 end
             end
@@ -46,24 +47,46 @@ adjustHitboxesAndHead = function(instance)
 
             for _, descendant in ipairs(instance:GetDescendants()) do
                 if descendant:IsA("BasePart") then
+
+                    -- Create a separate welded headshot hitbox.
                     if descendant.Name == "Head" then
-                        if targetFilterStorage and (descendant:IsDescendantOf(targetFilterStorage) or instance:IsDescendantOf(targetFilterStorage)) then
-                            descendant.Size = Vector3.new(2, 1, 1)
-                            descendant.CanCollide = false
-                            descendant.Transparency = 0.91
-                        else
-                            local parent = descendant.Parent
-                            if parent ~= LocalPlayer.Character and parent and parent.Name ~= "APU" then
-                                if Players:GetPlayerFromCharacter(parent) then
-                                elseif parent.Parent and parent.Parent.Name == "APU" and parent.Name == "Pilot" then
-                                    descendant.Transparency = 0.75
-                                    descendant.Size = Vector3.new(5, 5, 5)
-                                    descendant.CanCollide = false
-                                else
-                                    descendant.Transparency = 0.91
-                                    descendant.Size = Vector3.new(4.5, 4.5, 4.5)
-                                    descendant.CanCollide = false
+                        local head = descendant
+                        local parentModel = head:FindFirstAncestorOfClass("Model")
+
+                        if parentModel then
+                            local existingHitbox
+
+                            -- Check whether this Head already has its own hitbox.
+                            for _, child in ipairs(parentModel:GetChildren()) do
+                                if child:IsA("BasePart") and child.Name == "4xDamageHeadshot" then
+                                    local existingWeld = child:FindFirstChildOfClass("Weld")
+
+                                    if existingWeld and existingWeld.Part0 == child and existingWeld.Part1 == head then
+                                        existingHitbox = child
+                                        break
+                                    end
                                 end
+                            end
+
+                            if not existingHitbox then
+                                local hitbox = Instance.new("Part")
+                                hitbox.Name = "4xDamageHeadshot"
+                                hitbox.Size = Vector3.new(6, 6, 6)
+                                hitbox.Shape = Enum.PartType.Ball
+                                hitbox.Material = Enum.Material.Neon
+                                hitbox.Color = Color3.fromRGB(255, 170, 255)
+                                hitbox.Transparency = 0.9
+                                hitbox.Anchored = false
+                                hitbox.CanCollide = false
+                                hitbox.CanQuery = true
+                                hitbox.Massless = true
+                                hitbox.CFrame = head.CFrame
+                                hitbox.Parent = parentModel
+
+                                local weld = Instance.new("Weld")
+                                weld.Part0 = hitbox
+                                weld.Part1 = head
+                                weld.Parent = hitbox
                             end
                         end
 
@@ -88,9 +111,9 @@ adjustHitboxesAndHead = function(instance)
                         descendant.CanCollide = false
                     end
 
-                    -- Keep renamed and previously renamed hitbox parts transparent and collisionless.
-                    if descendant.Name == "Head"
-                        or descendant.Name == "Hitbox"
+                    -- Keep hitbox parts transparent and collisionless.
+                    -- Original Head is no longer modified.
+                    if descendant.Name == "Hitbox"
                         or descendant.Name == "4xDamageHeadshot" then
 
                         descendant.Transparency = math.max(descendant.Transparency, 0.75)
@@ -108,13 +131,14 @@ adjustHitboxesAndHead = function(instance)
             end
         end
     end
+
     apply()
 end
 
 workspace.ChildAdded:Connect(function(instance)
-    if instance:IsA("Model") then 
-        task.wait(0.4) 
-        adjustHitboxesAndHead(instance) 
+    if instance:IsA("Model") then
+        task.wait(0.4)
+        adjustHitboxesAndHead(instance)
     end
 end)
 
@@ -130,6 +154,7 @@ function setupStorageListener()
 end
 
 setupStorageListener()
+
 workspace.ChildAdded:Connect(function(child)
     if child.Name == "MouseTargetFilterStorage" then
         setupStorageListener()
@@ -140,10 +165,11 @@ task.spawn(function()
     while true do
         if HitboxesEnabled then
             for _, instance in ipairs(workspace:GetChildren()) do
-                if instance:IsA("Model") then 
-                    task.spawn(adjustHitboxesAndHead, instance) 
+                if instance:IsA("Model") then
+                    task.spawn(adjustHitboxesAndHead, instance)
                 end
             end
+
             local storage = workspace:FindFirstChild("MouseTargetFilterStorage")
             if storage then
                 for _, instance in ipairs(storage:GetChildren()) do
@@ -153,16 +179,22 @@ task.spawn(function()
                 end
             end
         end
+
         task.wait(3)
     end
 end)
 
 function monitorOtherPlayers()
     Players.PlayerAdded:Connect(function(player)
-        player.CharacterAdded:Connect(function(character) resizeButterzone(character) end)
+        player.CharacterAdded:Connect(function(character)
+            resizeButterzone(character)
+        end)
     end)
+
     for _, player in pairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer and player.Character then resizeButterzone(player.Character) end
+        if player ~= LocalPlayer and player.Character then
+            resizeButterzone(player.Character)
+        end
     end
 end
 
