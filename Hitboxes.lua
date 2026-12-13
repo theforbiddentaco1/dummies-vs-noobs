@@ -31,6 +31,30 @@ function monitorTools()
     end
 end
 
+-- Remove any 4xDamageHeadshot parts entering MouseTargetFilterStorage.
+local function removeStorageHeadshots(storage)
+    if not storage then return end
+
+    for _, descendant in ipairs(storage:GetDescendants()) do
+        if descendant.Name == "4xDamageHeadshot" then
+            descendant:Destroy()
+        end
+    end
+end
+
+local function setupStorageListener()
+    local storage = workspace:FindFirstChild("MouseTargetFilterStorage")
+    if not storage then return end
+
+    removeStorageHeadshots(storage)
+
+    storage.DescendantAdded:Connect(function(descendant)
+        if descendant.Name == "4xDamageHeadshot" then
+            descendant:Destroy()
+        end
+    end)
+end
+
 adjustHitboxesAndHead = function(instance)
     local function apply()
         if not HitboxesEnabled or not instance or not instance.Parent then return end
@@ -52,15 +76,13 @@ adjustHitboxesAndHead = function(instance)
 
             for _, descendant in ipairs(instance:GetDescendants()) do
 
-                -- Also exclude individual descendants inside storage,
-                -- even if their containing Model is outside storage.
+                -- Never modify anything inside MouseTargetFilterStorage.
                 if targetFilterStorage and descendant:IsDescendantOf(targetFilterStorage) then
                     continue
                 end
 
                 if descendant:IsA("BasePart") then
 
-                    -- Create a separate welded headshot hitbox.
                     if descendant.Name == "Head" then
                         local head = descendant
                         local parentModel = head:FindFirstAncestorOfClass("Model")
@@ -151,8 +173,14 @@ workspace.ChildAdded:Connect(function(instance)
     end
 end)
 
--- No MouseTargetFilterStorage listener is needed.
--- Storage contents are intentionally excluded.
+-- Set up the storage exclusion and deletion listener.
+setupStorageListener()
+
+workspace.ChildAdded:Connect(function(child)
+    if child.Name == "MouseTargetFilterStorage" then
+        setupStorageListener()
+    end
+end)
 
 task.spawn(function()
     while true do
