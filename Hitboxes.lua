@@ -31,6 +31,21 @@ function monitorTools()
     end
 end
 
+-- Check whether an instance or any of its ancestors has Chassis in its name.
+local function isChassisExcluded(instance)
+    local current = instance
+
+    while current and current ~= workspace do
+        if string.find(current.Name:lower(), "chassis", 1, true) then
+            return true
+        end
+
+        current = current.Parent
+    end
+
+    return false
+end
+
 -- Remove any 4xDamageHeadshot parts entering MouseTargetFilterStorage.
 local function removeStorageHeadshots(storage)
     if not storage then return end
@@ -61,6 +76,7 @@ adjustHitboxesAndHead = function(instance)
 
         if not instance:IsA("Model") then return end
         if Players:GetPlayerFromCharacter(instance) then return end
+        if isChassisExcluded(instance) then return end
 
         local targetFilterStorage = workspace:FindFirstChild("MouseTargetFilterStorage")
 
@@ -76,8 +92,12 @@ adjustHitboxesAndHead = function(instance)
 
             for _, descendant in ipairs(instance:GetDescendants()) do
 
-                -- Never modify anything inside MouseTargetFilterStorage.
+                -- Never modify anything inside MouseTargetFilterStorage or Chassis.
                 if targetFilterStorage and descendant:IsDescendantOf(targetFilterStorage) then
+                    continue
+                end
+
+                if isChassisExcluded(descendant) then
                     continue
                 end
 
